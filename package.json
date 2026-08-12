@@ -1,18 +1,37 @@
 {
-  "name": "splat",
+  "name": "volu",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
+  "description": "Begehbare 3D-Aufnahmen im Browser — gerechnet auf dem Gerät des Besuchers, ohne Upload und ohne Konto.",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "check:security": "node scripts/check-security.mjs",
+    "scene:demo": "node tools/make-demo-scene.mjs",
+    "verify": "npm run format:check && npm run lint && npm run build && npm run test && npm run check:security"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
     "@types/node": "^26.2.0",
     "@webgpu/types": "^0.1.60",
+    "eslint": "^10.8.1",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.10.0",
+    "prettier": "^3.9.6",
     "typescript": "^5.7.0",
+    "typescript-eslint": "^8.67.0",
     "vite": "^6.0.0",
     "vitest": "^3.0.0"
   }

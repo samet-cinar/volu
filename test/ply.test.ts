@@ -10,7 +10,7 @@ beforeAll(() => {
   const script = fileURLToPath(new URL('./fixtures/make-tiny-ply.mjs', import.meta.url));
   execFileSync(process.execPath, [script]);
   const file = readFileSync(fileURLToPath(new URL('./fixtures/tiny.ply', import.meta.url)));
-  buffer = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength) as ArrayBuffer;
+  buffer = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength);
 });
 
 describe('parsePly', () => {
@@ -40,7 +40,7 @@ describe('parsePly', () => {
   });
 
   it('lehnt eine Datei ohne ply-Kennung mit klarem Fehler ab', () => {
-    const junk = new TextEncoder().encode('das ist keine ply-datei\n').buffer as ArrayBuffer;
+    const junk = new TextEncoder().encode('das ist keine ply-datei\n').buffer;
     expect(() => parsePly(junk)).toThrow(PlyFormatError);
   });
 

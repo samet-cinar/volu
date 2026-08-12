@@ -116,11 +116,7 @@ export function projectCovariance(
   const tAt = (row: number, col: number): number => tm[col * 2 + row];
 
   // Sigma als volle 3x3 aus den sechs Werten.
-  const s = [
-    cov3[0], cov3[1], cov3[2],
-    cov3[1], cov3[3], cov3[4],
-    cov3[2], cov3[4], cov3[5],
-  ];
+  const s = [cov3[0], cov3[1], cov3[2], cov3[1], cov3[3], cov3[4], cov3[2], cov3[4], cov3[5]];
   const sAt = (row: number, col: number): number => s[row * 3 + col];
 
   // Sigma_2D = T * Sigma * T^T

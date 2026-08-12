@@ -38,10 +38,7 @@ export function createSorter(positions: Float32Array<ArrayBuffer>, count: number
     busy = true;
     const recycled = spare;
     spare = null;
-    worker.postMessage(
-      { kind: 'sortiere', view, recycled },
-      recycled ? [recycled] : [],
-    );
+    worker.postMessage({ kind: 'sortiere', view, recycled }, recycled ? [recycled] : []);
   }
 
   worker.onmessage = (event: MessageEvent<Uint32Array<ArrayBuffer>>): void => {

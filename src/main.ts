@@ -82,8 +82,12 @@ async function start(): Promise<void> {
   shell.onOpenFile((file) => void openFile(file));
 
   attachDropZone(document.body, {
-    onEnter: () => shell.setDropActive(true),
-    onLeave: () => shell.setDropActive(false),
+    onEnter: () => {
+      shell.setDropActive(true);
+    },
+    onLeave: () => {
+      shell.setDropActive(false);
+    },
     onFile: (file) => void openFile(file),
   });
 
@@ -106,7 +110,9 @@ async function start(): Promise<void> {
   const quelle = new URL(window.location.href).searchParams.get('szene') ?? 'scene.ply';
   shell.set({ kind: 'laden', anteil: 0, quelle });
   show(
-    await loadScene(quelle, (anteil) => shell.set({ kind: 'laden', anteil, quelle })),
+    await loadScene(quelle, (anteil) => {
+      shell.set({ kind: 'laden', anteil, quelle });
+    }),
     quelle,
   );
 }

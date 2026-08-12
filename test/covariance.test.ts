@@ -3,7 +3,9 @@ import { quatToMat3, covariance3D, projectCovariance } from '../src/math/covaria
 
 const closeTo = (actual: number[], expected: number[], digits = 5): void => {
   expect(actual).toHaveLength(expected.length);
-  actual.forEach((v, i) => expect(v).toBeCloseTo(expected[i], digits));
+  actual.forEach((v, i) => {
+    expect(v).toBeCloseTo(expected[i], digits);
+  });
 };
 
 describe('quatToMat3', () => {

@@ -6,13 +6,11 @@ afterEach(() => vi.unstubAllGlobals());
 describe('initGpu', () => {
   it('meldet klar, wenn der Browser kein WebGPU kennt', async () => {
     vi.stubGlobal('navigator', {});
-    await expect(initGpu({} as HTMLCanvasElement)).rejects.toBeInstanceOf(
-      WebGPUUnavailableError,
-    );
+    await expect(initGpu({} as HTMLCanvasElement)).rejects.toBeInstanceOf(WebGPUUnavailableError);
   });
 
   it('meldet klar, wenn keine Grafikkarte gefunden wird', async () => {
-    vi.stubGlobal('navigator', { gpu: { requestAdapter: async () => null } });
+    vi.stubGlobal('navigator', { gpu: { requestAdapter: () => Promise.resolve(null) } });
     await expect(initGpu({} as HTMLCanvasElement)).rejects.toThrow(/Grafikkarte/);
   });
 });

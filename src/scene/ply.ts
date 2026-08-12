@@ -54,7 +54,9 @@ function readHeader(buffer: ArrayBuffer): Header {
 
   const count = Number(countMatch[1]);
   if (!Number.isSafeInteger(count) || count < 0) {
-    throw new PlyFormatError(`Die angegebene Splat-Anzahl ist keine gültige Zahl: ${countMatch[1]}`);
+    throw new PlyFormatError(
+      `Die angegebene Splat-Anzahl ist keine gültige Zahl: ${countMatch[1]}`,
+    );
   }
   if (count > MAX_SPLATS) {
     throw new PlyFormatError(

@@ -70,8 +70,18 @@ describe('frameScene', () => {
   });
 
   it('setzt die nahe Ebene passend zur Szenengröße', () => {
-    const klein = frameScene(sceneFrom([[-0.01, 0, 0], [0.01, 0, 0]]));
-    const gross = frameScene(sceneFrom([[-500, 0, 0], [500, 0, 0]]));
+    const klein = frameScene(
+      sceneFrom([
+        [-0.01, 0, 0],
+        [0.01, 0, 0],
+      ]),
+    );
+    const gross = frameScene(
+      sceneFrom([
+        [-500, 0, 0],
+        [500, 0, 0],
+      ]),
+    );
     expect(klein.near).toBeLessThan(gross.near);
     expect(klein.far).toBeLessThan(gross.far);
   });

@@ -1,71 +1,113 @@
-# SPLAT
+<div align="center">
 
-3D-Szenen aus einem Handyvideo — **gerechnet im Browser des Besuchers**, nicht auf einem
-Server. Kein Konto, kein Upload, offline lauffähig.
+# VOLU
 
-> **Stand:** Phase 0, Plan A abgeschlossen. Der Renderer zeigt fertige Szenen als
-> Punktwolke und lässt sich umkreisen. Die Rekonstruktion aus Video ist Phase 1 und 2.
+**Räume, gerechnet auf deinem Gerät.**
 
-## Warum
+Begehbare 3D-Aufnahmen im Browser — ohne Upload, ohne Konto, ohne Server.
 
-Splats im Browser *anzeigen* ist gelöstes Gebiet. Splats *berechnen* macht 2026 jedes
-Werkzeug auf einem Server — das Video wird hochgeladen. Genau dort ist die Lücke, und sie
-hat eine schöne Folge: rechnet das Gerät des Besuchers, kosten hunderttausend Besucher
-null Euro.
+[Architektur](ARCHITECTURE.md) · [Sicherheit](SECURITY.md) · [Mitarbeiten](CONTRIBUTING.md) · [Entscheidungen](docs/adr/) · [Änderungen](CHANGELOG.md)
 
-Vollständige Begründung, Belege und Bauplan: `docs/`.
+</div>
 
-## Starten
+---
+
+## Was das ist
+
+Eine Szene aus **3D-Gauss-Splats**: statt Dreiecken besteht sie aus Millionen weicher,
+gerichteter Farbflecken, jeder mit Lage, Ausdehnung, Drehung und Deckkraft. Du fliegst
+mit Maus oder Finger hindurch.
+
+Das Besondere ist nicht, dass es läuft. Das Besondere ist, **wo** es läuft: vollständig
+auf der Grafikkarte des Besuchers. Keine Datei wird hochgeladen, kein Server rechnet
+mit, und die Seite kann gar keine Verbindung nach außen aufbauen — das verbietet ihre
+eigene Inhaltsrichtlinie.
+
+**Grenzkosten pro Besucher: null.** Auch bei hunderttausend an einem Tag.
+
+> **Stand:** Phase 0. Der Renderer zeigt fertige Aufnahmen. Die Rekonstruktion aus einem
+> Handyvideo ist Phase 1 und 2 und noch nicht gebaut.
+
+## Warum es das gibt
+
+Splats im Browser **anzuzeigen** ist gelöstes Gebiet — SuperSplat, Gauzilla und andere
+tun das seit Jahren, quelloffen und gut.
+
+Splats **auszurechnen** macht 2026 jedes bekannte Werkzeug auf einem Server: Room360,
+vid2scene, Pocket 3D AI, Pixal3D — alle laden das Video hoch. Dort liegt die Lücke, und
+sie hat eine schöne Folge: rechnet das Gerät des Besuchers, kostet Reichweite nichts.
+
+Die vollständige Begründung samt Belegen steht in
+`docs/superpowers/specs/2026-08-12-splat-renderer-design.md`.
+
+## Loslegen
 
 ```bash
-npm install
-node tools/make-demo-scene.mjs   # erzeugt public/scene.ply
+npm ci
+npm run scene:demo    # erzeugt public/scene.ply
 npm run dev
 ```
 
-Voraussetzung: ein Browser mit WebGPU (Chrome, Edge, Firefox oder Safari in aktueller
-Fassung). Fehlt es, sagt die Seite es klar.
+Voraussetzung: Node ≥ 20.19 und ein Browser mit WebGPU (Chrome, Edge, Firefox oder
+Safari in aktueller Fassung). Fehlt WebGPU, sagt die Seite es in einem klaren Satz.
+
+**Eigene Aufnahme ansehen:** eine `.ply` einfach ins Fenster ziehen. Sie wird im Tab
+gelesen und verlässt das Gerät nicht.
 
 ## Befehle
 
-| Befehl | Zweck |
-|---|---|
-| `npm run dev` | Entwicklungsserver |
-| `npm test` | alle Tests einmal |
-| `npm run test:watch` | Tests laufend |
-| `npm run build` | Typprüfung und Auslieferungsstand nach `dist/` |
-| `node tools/make-demo-scene.mjs` | Demo-Szene neu erzeugen |
+| Befehl                   | Zweck                                                              |
+| ------------------------ | ------------------------------------------------------------------ |
+| `npm run dev`            | Entwicklungsserver                                                 |
+| `npm run verify`         | **die ganze Kette**: Format, Linter, Typen, Bau, Tests, Sicherheit |
+| `npm test`               | 86 Tests, unter einer Sekunde, ohne Browser                        |
+| `npm run build`          | Typprüfung und Auslieferungsstand nach `dist/`                     |
+| `npm run check:security` | prüft `dist/` gegen das eigene Sicherheitsversprechen              |
+| `npm run scene:demo`     | Demo-Szene neu erzeugen                                            |
+
+## Steuerung
+
+| Eingabe                                                  | Wirkung                 |
+| -------------------------------------------------------- | ----------------------- |
+| Ziehen                                                   | drehen                  |
+| Umschalt + Ziehen, mittlere Maustaste                    | verschieben             |
+| Rad, zwei Finger, <kbd>+</kbd> <kbd>−</kbd>              | näher, weiter           |
+| <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>, Pfeile | umkreisen               |
+| Datei ins Fenster ziehen                                 | eigene Aufnahme ansehen |
 
 ## Aufbau
 
-| Ordner | Inhalt |
-|---|---|
-| `src/gpu/` | WebGPU-Anbindung, Renderer, WGSL-Shader |
-| `src/scene/` | internes Szenenformat, `.ply`-Parser, Laden im Hintergrund |
-| `src/camera/` | Kamerazustand, Steuerung mit Maus und Finger |
-| `src/math/` | Vektor- und Matrixrechnung |
-| `src/ui/` | Lade- und Fehlerzustände |
-| `tools/` | Hilfsskripte (Demo-Szene) |
-| `docs/` | Spezifikation, Baupläne, Produktfläche |
+```
+src/math/     Vektoren, Matrizen, Kovarianz          ohne Grafikkarte prüfbar
+src/camera/   Zustand, Steuerung, Bildausschnitt      ohne Grafikkarte prüfbar
+src/scene/    Dateiformat, Grenzwerte, Sortierung     ohne Grafikkarte prüfbar
+src/ui/       Zustände, Messwerte, Gestaltung         ohne Grafikkarte prüfbar
+src/gpu/      Anbindung, Pipeline, Shader, Regler     braucht eine Grafikkarte
+```
 
-Die reinen Teile (Mathematik, Kamera, Parser, Zustände) sind vom GPU-Code getrennt und
-lassen sich ohne Grafikkarte testen. Deshalb laufen 29 Tests in unter einer Sekunde in
-Node.
+Der Leitgedanke: **alles, was ohne Grafikkarte auskommt, ist eine reine Funktion und hat
+einen Test.** Deshalb laufen 86 Tests in unter einer Sekunde in Node, ganz ohne Browser.
+Näheres in [ARCHITECTURE.md](ARCHITECTURE.md).
 
-## Beispielszene
+## Sicherheit in drei Sätzen
 
-`public/scene.ply` wird von `tools/make-demo-scene.mjs` erzeugt und ist keine echte
-Aufnahme, sondern eine konstruierte Prüfszene: Boden, zwei Wände, ein Torus.
+Die Inhaltsrichtlinie steht auf `default-src 'none'` mit `connect-src 'self'` — es gibt
+keinen Weg, Daten an eine fremde Adresse zu senden, auch nicht für uns. `dependencies`
+ist leer, es wird nichts nachgeladen. Der Parser behandelt jede `.ply` als möglichen
+Angriff und hat dafür Grenzwerte, die in zwölf Tests festgehalten sind.
 
-Der Torus steht in der Datei **zuerst**, obwohl er vorne liegt. Das ist Absicht — ohne
-Tiefentest würden die später gezeichneten Wände ihn übermalen. Bleibt er sichtbar,
-arbeitet die Tiefe und nicht die Zeichenreihenfolge.
+Und weil ein Versprechen ohne Prüfung keines ist: `npm run check:security` lässt den Bau
+scheitern, sobald ein eingebettetes Skript, eine aufgeweichte Richtlinie oder ein
+Verweis nach draußen auftaucht. Vollständig in [SECURITY.md](SECURITY.md).
 
-Eine echte Aufnahme mit geklärter Herkunft und Lizenz steht noch aus.
+## Was noch nicht drin ist
 
-## Noch nicht drin
+- Rekonstruktion aus Video (Phase 1 und 2 — der eigentliche Zweck des Ganzen)
+- Sortierung auf der Grafikkarte (heute im Thread, siehe ADR 0002)
+- Kugelflächenfunktionen höheren Grades, also blickwinkelabhängige Farbe
+- Stufenweises Nachladen sehr großer Szenen
+- Vergleichsbildprüfung im Browser
 
-- Splats werden als runde Punkte gezeichnet, nicht als gerichtete Flecken (Plan B)
-- keine Sortierung, also noch keine korrekte Durchsichtigkeit (Plan B)
-- keine Lastregelung und keine Tempomessung (Plan C)
-- keine Rekonstruktion aus Video (Phase 1 und 2)
+## Lizenz
+
+MIT — siehe [LICENSE](LICENSE).

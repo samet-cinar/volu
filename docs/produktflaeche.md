@@ -16,31 +16,31 @@ pump.fun ist eine Startrampe für Memecoins. Der Inhalt ist für uns völlig irr
 die **Bauform** ist es nicht. Sie lösen ein Problem, das wir auch haben: wie bringt man
 fremde Leute dazu, etwas zu erschaffen und es weiterzuschicken.
 
-| Was sie tun | Warum es wirkt | Für uns brauchbar? |
-|---|---|---|
-| **Eine einzige dominante Aktion** („start a new coin", oben mittig, unübersehbar) | Kein Nachdenken, was man hier soll | ✅ **Ja** — bei uns: *Szene aufnehmen* |
-| **Lebendige Anzeige oben** („Now Trending"-Laufband) | Beweist, dass die Seite lebt | ⚠️ **Form ja, Zweck nein** (siehe 2) |
-| **Raster aus dem, was andere gemacht haben** | Das Erzeugnis *ist* der Inhalt | ✅ **Ja** — Szenen statt Münzen |
-| **Wenig Felder beim Erstellen, Rest hinter „mehr Optionen"** | Senkt die Hürde auf Sekunden | ✅ **Ja**, direkt übernehmen |
-| **Eigene Seite je Erzeugnis mit teilbarer Adresse** | Das ist die Einheit, die verschickt wird | ✅ **Ja** — das ist bei uns sogar der Kern |
-| **Leichtes Profil, kein schwerer Anmeldevorgang** | Niemand bricht wegen eines Formulars ab | ✅ **Ja**, aber anders (siehe 2) |
-| **Filter nach Themen** | Ordnung im Wildwuchs | ✅ **Ja**, später |
-| **Merkliste** | Wiederkommen | ➖ **Später**, kein früher Bedarf |
+| Was sie tun                                                                       | Warum es wirkt                           | Für uns brauchbar?                         |
+| --------------------------------------------------------------------------------- | ---------------------------------------- | ------------------------------------------ |
+| **Eine einzige dominante Aktion** („start a new coin", oben mittig, unübersehbar) | Kein Nachdenken, was man hier soll       | ✅ **Ja** — bei uns: _Szene aufnehmen_     |
+| **Lebendige Anzeige oben** („Now Trending"-Laufband)                              | Beweist, dass die Seite lebt             | ⚠️ **Form ja, Zweck nein** (siehe 2)       |
+| **Raster aus dem, was andere gemacht haben**                                      | Das Erzeugnis _ist_ der Inhalt           | ✅ **Ja** — Szenen statt Münzen            |
+| **Wenig Felder beim Erstellen, Rest hinter „mehr Optionen"**                      | Senkt die Hürde auf Sekunden             | ✅ **Ja**, direkt übernehmen               |
+| **Eigene Seite je Erzeugnis mit teilbarer Adresse**                               | Das ist die Einheit, die verschickt wird | ✅ **Ja** — das ist bei uns sogar der Kern |
+| **Leichtes Profil, kein schwerer Anmeldevorgang**                                 | Niemand bricht wegen eines Formulars ab  | ✅ **Ja**, aber anders (siehe 2)           |
+| **Filter nach Themen**                                                            | Ordnung im Wildwuchs                     | ✅ **Ja**, später                          |
+| **Merkliste**                                                                     | Wiederkommen                             | ➖ **Später**, kein früher Bedarf          |
 
 ## 2. Was wir bewusst **nicht** übernehmen
 
 Das ist der wichtigere Teil des Dokuments. Jede Zeile hier ist eine Entscheidung über
 die Marke, nicht über die Technik.
 
-| Bei pump.fun | Warum wir es weglassen |
-|---|---|
-| **Handel, Kurven, Marktkapitalisierung** | Wir verkaufen kein Glücksspiel. Wer eine Werkstatt aufnimmt, will sie zeigen, nicht handeln. |
-| **Bestenlisten nach Geld** | Zahlen als Rangordnung erzeugen genau die Sorte Aufmerksamkeit, die Samet *nicht* will. Er will Respekt für Können. |
-| **Druck erzeugende Laufbänder** | Das Laufband bei ihnen soll Angst machen, etwas zu verpassen. Wir behalten die Form, drehen den Zweck (siehe 3.1). |
-| **Anonymität als Voreinstellung** | Bei ihnen sinnvoll, bei uns falsch: wer etwas Schönes aufgenommen hat, soll seinen Namen drunter haben können. **Optional**, nicht erzwungen. |
+| Bei pump.fun                                             | Warum wir es weglassen                                                                                                                                                                                                                                |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Handel, Kurven, Marktkapitalisierung**                 | Wir verkaufen kein Glücksspiel. Wer eine Werkstatt aufnimmt, will sie zeigen, nicht handeln.                                                                                                                                                          |
+| **Bestenlisten nach Geld**                               | Zahlen als Rangordnung erzeugen genau die Sorte Aufmerksamkeit, die Samet _nicht_ will. Er will Respekt für Können.                                                                                                                                   |
+| **Druck erzeugende Laufbänder**                          | Das Laufband bei ihnen soll Angst machen, etwas zu verpassen. Wir behalten die Form, drehen den Zweck (siehe 3.1).                                                                                                                                    |
+| **Anonymität als Voreinstellung**                        | Bei ihnen sinnvoll, bei uns falsch: wer etwas Schönes aufgenommen hat, soll seinen Namen drunter haben können. **Optional**, nicht erzwungen.                                                                                                         |
 | **Der Feuerwehrschlauch** — Tausende belanglose Einträge | Das ist der größte Unterschied. Samets ganzes Handwerk beruht darauf, **nur abzugeben, was gemessen über der Latte liegt**. Eine Wand aus verwackelten Szenen widerspricht der Marke frontal. Unsere Schauseite ist **kuratiert**, nicht vollständig. |
 
-> **Der Leitsatz daraus:** pump.fun ist auf *Menge* gebaut. Wir bauen auf *Güte*.
+> **Der Leitsatz daraus:** pump.fun ist auf _Menge_ gebaut. Wir bauen auf _Güte_.
 > Alles, was aus dem Vorbild übernommen wird, muss diesen Filter passieren.
 
 ---
@@ -52,14 +52,16 @@ die Marke, nicht über die Technik.
 Kein Textblock über uns. **Eine echte Szene, die von selbst fliegt**, formatfüllend. Das
 Erzeugnis erklärt sich selbst.
 
-- **Ein Hauptknopf:** *Szene aufnehmen* — unübersehbar, sonst nichts Konkurrierendes.
-- **Ein Nebenknopf:** *Ansehen, was andere gemacht haben*
+- **Ein Hauptknopf:** _Szene aufnehmen_ — unübersehbar, sonst nichts Konkurrierendes.
+- **Ein Nebenknopf:** _Ansehen, was andere gemacht haben_
 - **Die lebendige Zeile** (unsere Fassung des Laufbands, ehrlich statt drängend):
-  > *Heute 412 Szenen gerechnet — alle auf den Geräten der Leute. Serverkosten: 0 €.*
+
+  > _Heute 412 Szenen gerechnet — alle auf den Geräten der Leute. Serverkosten: 0 €._
 
   Diese Zeile ist keine Verzierung. Sie **ist unsere These**, in einem Satz, live belegt.
   Bei pump.fun soll das Laufband Gier auslösen; bei uns soll es die Frage auslösen,
-  die wir wollen: *wie geht das?*
+  die wir wollen: _wie geht das?_
+
 - Darunter ein **kuratierter Streifen** der besten Szenen — nicht die neuesten.
 
 ### 3.2 Aufnehmen — der Erschaffungsweg
@@ -68,13 +70,13 @@ Der wichtigste Ablauf im ganzen Produkt. Vier Schritte, kein Konto nötig, bis m
 veröffentlichen will.
 
 1. **Filmen** — Kamera an, Führungshilfe („langsam einmal herumgehen"), ~20 Sekunden
-2. **Rechnen** — *auf dem Gerät.* Fortschritt sichtbar, mit der Zeile, die den Unterschied macht:
-   > *Dein Video verlässt dieses Gerät nicht.*
+2. **Rechnen** — _auf dem Gerät._ Fortschritt sichtbar, mit der Zeile, die den Unterschied macht:
+   > _Dein Video verlässt dieses Gerät nicht._
 3. **Ansehen** — sofort durchfliegen, bevor irgendetwas gespeichert wird
 4. **Behalten** — Titel eingeben, veröffentlichen **oder** nur herunterladen
 
 Nach dem Vorbild: **wenig Felder sichtbar** (nur Titel), alles Weitere hinter
-*mehr Angaben* (Beschreibung, Ort, Verknüpfungen, Sichtbarkeit).
+_mehr Angaben_ (Beschreibung, Ort, Verknüpfungen, Sichtbarkeit).
 
 **Wichtig für unseren Weg:** Schritt 4 muss auch ohne Veröffentlichen funktionieren.
 Wer nur die Datei will, bekommt sie. Das ist genau der Unterschied zu einer Plattform,
@@ -84,13 +86,13 @@ die einen einsperrt — und es ist glaubwürdig, weil ohnehin alles lokal gerech
 
 Die eigentliche Adresse, die im Chat landet. Formatfüllende Szene, fast keine Bedienelemente.
 
-| Knopf | Zweck |
-|---|---|
-| **Teilen** | Adresse kopieren, Vorschaubild für Messenger und soziale Netze |
-| **Einbetten** | `<iframe>`-Schnipsel für die eigene Webseite — **das ist das HELIO-Geschäft** |
-| **Herunterladen** | die Szenendatei, weil sie dem Aufnehmenden gehört |
-| **Aufnahmeort** | optional, nur wenn selbst angegeben |
-| **Melden** | ab dem Tag, an dem Fremde veröffentlichen können |
+| Knopf             | Zweck                                                                         |
+| ----------------- | ----------------------------------------------------------------------------- |
+| **Teilen**        | Adresse kopieren, Vorschaubild für Messenger und soziale Netze                |
+| **Einbetten**     | `<iframe>`-Schnipsel für die eigene Webseite — **das ist das HELIO-Geschäft** |
+| **Herunterladen** | die Szenendatei, weil sie dem Aufnehmenden gehört                             |
+| **Aufnahmeort**   | optional, nur wenn selbst angegeben                                           |
+| **Melden**        | ab dem Tag, an dem Fremde veröffentlichen können                              |
 
 Dazu unauffällig: Titel, wer es aufgenommen hat, wann — und **wie lange das Rechnen
 auf welchem Gerät gedauert hat.** Letzteres ist unser stiller Angeber-Hinweis und
@@ -106,12 +108,12 @@ Inhalt: was ein Splat ist · warum es im Browser läuft und nicht auf einem Serv
 wie groß das Modell ist · wie lange es auf welchem Gerät braucht · was **nicht**
 übertragen wird. Mit echten Zahlen, nachprüfbar, und einem Verweis auf den Quelltext.
 
-Diese Seite ist die Antwort auf *„boah, wie hat er das gemacht"* — schriftlich.
+Diese Seite ist die Antwort auf _„boah, wie hat er das gemacht"_ — schriftlich.
 
 ### 3.5 Entdecken
 
 Raster aus Szenen, Filter nach Art (Werkstatt · Raum · Gegenstand · draußen), Sortierung
-nach *ausgewählt* und *neu*. **Nicht** nach Beliebtheit — das würde die Jagd nach Zahlen
+nach _ausgewählt_ und _neu_. **Nicht** nach Beliebtheit — das würde die Jagd nach Zahlen
 starten, die wir nicht wollen.
 
 ### 3.6 Sammlung — leichtes Profil
@@ -123,8 +125,8 @@ nicht davor.
 ### 3.7 Für Betriebe
 
 Die einzige Seite, die es bei pump.fun so nicht gibt, weil sie zu unserem Weg gehört und
-nicht zu deren. Für die HELIO-Liste: *Ihr Betrieb zum Durchfliegen, auf Ihrer eigenen
-Webseite.* Beispiele, Preis, Kontakt. Führt zur Einbetten-Funktion aus 3.3.
+nicht zu deren. Für die HELIO-Liste: _Ihr Betrieb zum Durchfliegen, auf Ihrer eigenen
+Webseite._ Beispiele, Preis, Kontakt. Führt zur Einbetten-Funktion aus 3.3.
 
 ---
 

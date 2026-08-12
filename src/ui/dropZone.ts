@@ -49,7 +49,7 @@ export function attachDropZone(root: HTMLElement, handlers: DropHandlers): () =>
     depth = 0;
     handlers.onLeave();
 
-    const file = e.dataTransfer?.files?.[0];
+    const file = e.dataTransfer?.files[0];
     if (file) handlers.onFile(file);
   };
 

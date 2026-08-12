@@ -14,12 +14,12 @@ Marktlage und Belege stehen in `Sadoshi's Brain\10 AKTIV\AI-STARTUP - Entscheidu
 
 Der Gesamtweg in vier Phasen:
 
-| Phase | Inhalt | Abbruchkriterium |
-|---|---|---|
-| **P0** | **Renderer (kein AI) — diese Spezifikation** | 60 fps auf Mittelklasse-Laptop bei 1–2 Mio. Splats |
-| P1 | Produkt mit serverseitiger Rekonstruktion | niemand teilt die Links → Aufgabe stimmt nicht |
-| P2 | Destillation des Rekonstruktionsmodells in den Browser | nach 8 Wochen keine brauchbare Szene auf dem Gerät |
-| P3 | Eigene Gewichte, eigene Trainingsdaten | — |
+| Phase  | Inhalt                                                 | Abbruchkriterium                                   |
+| ------ | ------------------------------------------------------ | -------------------------------------------------- |
+| **P0** | **Renderer (kein AI) — diese Spezifikation**           | 60 fps auf Mittelklasse-Laptop bei 1–2 Mio. Splats |
+| P1     | Produkt mit serverseitiger Rekonstruktion              | niemand teilt die Links → Aufgabe stimmt nicht     |
+| P2     | Destillation des Rekonstruktionsmodells in den Browser | nach 8 Wochen keine brauchbare Szene auf dem Gerät |
+| P3     | Eigene Gewichte, eigene Trainingsdaten                 | —                                                  |
 
 Phase 0 entscheidet über alles Weitere: ruckelt die Darstellung, rettet sie auch das
 beste Modell nicht.
@@ -47,7 +47,7 @@ Maus oder Finger hindurch. Flüssig. Kein Konto, kein Upload, keine KI.
 - Jede Form von KI oder Rekonstruktion (Phase 1 und 2)
 - Hochladen, Konten, Server-Hintergrund
 - Bearbeiten von Szenen
-- Feinoptimierung für Mobilgeräte — es muss dort *laufen*, optimiert wird für den Rechner
+- Feinoptimierung für Mobilgeräte — es muss dort _laufen_, optimiert wird für den Rechner
 
 Ideen, die während der Umsetzung entstehen, kommen auf eine Liste in
 `docs/ideen.md` und werden **nach** Phase 0 bewertet. Sie gehen nicht in den Code.
@@ -83,15 +83,15 @@ lesen und verstehen kann — das hat in diesem Projekt Vorrang vor Bautempo.
 
 ### 2.1 Bausteine
 
-| Baustein | Aufgabe | Abhängigkeiten |
-|---|---|---|
-| **Lader** | Splat-Dateien lesen, in *ein* internes Format übersetzen. Läuft in einem Web Worker. | — |
-| **Szene** | Die Splats als rohe typisierte Zahlenfelder, fertig zum Hochladen auf die Grafikkarte. Reine Daten, keine Logik. | — |
-| **Sortierer** | Splat-Reihenfolge pro Bild von hinten nach vorne bestimmen. Hinter einer Schnittstelle, zwei austauschbare Umsetzungen. | Szene, Kamera |
-| **Zeichner** | WGSL-Pipeline: aus jedem Splat einen gerichteten weichen Fleck rastern, alpha-überblenden. | Szene, Sortierer |
-| **Kamera** | Umkreisen, Fliegen, Dämpfung, Zeigergesten. Liefert die Sicht- und Projektionsmatrix. | — |
-| **Regler** | Bildzeit messen, Last (Splat-Budget, Auflösungsskalierung) nachregeln. | Zeichner |
-| **Hülle** | Seite, Ladezustand, Fehlerzustände, WebGPU-Prüfung. | alle |
+| Baustein      | Aufgabe                                                                                                                 | Abhängigkeiten   |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| **Lader**     | Splat-Dateien lesen, in _ein_ internes Format übersetzen. Läuft in einem Web Worker.                                    | —                |
+| **Szene**     | Die Splats als rohe typisierte Zahlenfelder, fertig zum Hochladen auf die Grafikkarte. Reine Daten, keine Logik.        | —                |
+| **Sortierer** | Splat-Reihenfolge pro Bild von hinten nach vorne bestimmen. Hinter einer Schnittstelle, zwei austauschbare Umsetzungen. | Szene, Kamera    |
+| **Zeichner**  | WGSL-Pipeline: aus jedem Splat einen gerichteten weichen Fleck rastern, alpha-überblenden.                              | Szene, Sortierer |
+| **Kamera**    | Umkreisen, Fliegen, Dämpfung, Zeigergesten. Liefert die Sicht- und Projektionsmatrix.                                   | —                |
+| **Regler**    | Bildzeit messen, Last (Splat-Budget, Auflösungsskalierung) nachregeln.                                                  | Zeichner         |
+| **Hülle**     | Seite, Ladezustand, Fehlerzustände, WebGPU-Prüfung.                                                                     | alle             |
 
 Jeder Baustein liegt in einer eigenen Datei mit einer benannten öffentlichen
 Schnittstelle. Wächst eine Datei über den Punkt hinaus, an dem sie am Stück
@@ -114,15 +114,15 @@ die Rekonstruktion an derselben Stelle an, an der heute der Lader steht.
 
 Pro Splat:
 
-| Feld | Größe | Bedeutung |
-|---|---|---|
-| Position | 3 × f32 | Mittelpunkt im Raum |
-| Skalierung | 3 × f32 | Ausdehnung der drei Achsen |
-| Drehung | 4 × f32 | Quaternion |
-| Deckkraft | 1 × f32 | Alpha |
-| Farbe | SH-Koeffizienten | Grad 0 verpflichtend; höhere Grade optional |
+| Feld       | Größe            | Bedeutung                                   |
+| ---------- | ---------------- | ------------------------------------------- |
+| Position   | 3 × f32          | Mittelpunkt im Raum                         |
+| Skalierung | 3 × f32          | Ausdehnung der drei Achsen                  |
+| Drehung    | 4 × f32          | Quaternion                                  |
+| Deckkraft  | 1 × f32          | Alpha                                       |
+| Farbe      | SH-Koeffizienten | Grad 0 verpflichtend; höhere Grade optional |
 
-Umsetzung als *structure of arrays* (ein typisiertes Feld pro Eigenschaft), nicht als
+Umsetzung als _structure of arrays_ (ein typisiertes Feld pro Eigenschaft), nicht als
 Objektliste. Grund: so lassen sich die Daten ohne Umkopieren auf die Grafikkarte laden.
 
 Für Phase 0 ist **SH-Grad 0 verpflichtend**, höhere Grade sind optional. Fehlen sie,
@@ -138,7 +138,7 @@ des Renderers.
 **Entscheidung: beide Umsetzungen, in dieser Reihenfolge.**
 
 1. **Sortierer A (Hauptprozessor, im Worker).** Einfach, nachvollziehbar, zu langsam für
-   die Zielgröße. Wird zuerst gebaut, damit früh ein *korrektes* Bild existiert.
+   die Zielgröße. Wird zuerst gebaut, damit früh ein _korrektes_ Bild existiert.
 2. **Sortierer B (Grafikkarte, Radix-Sort als Compute-Shader).** Schnell genug,
    anspruchsvollstes Stück im Projekt.
 
@@ -157,11 +157,11 @@ gilt als Zwischenstand, **nicht** als erfüllt im Sinne von 1.4.
 
 Vier vorhergesehene Fälle. Keiner führt zu einem Absturz oder einem schwarzen Bild.
 
-| Fall | Verhalten |
-|---|---|
-| **Kein WebGPU** | Klare Meldung: was fehlt, welcher Browser hilft. Kein leerer Canvas. |
-| **Datei unlesbar oder unbekanntes Format** | Benannter Fehler mit Dateiname und Grund. Die Anwendung bleibt bedienbar. |
-| **Szene zu groß für den Speicher** | Der Regler kappt auf ein tragbares Budget und weist sichtbar darauf hin, statt den Tab zu beenden. |
+| Fall                                                           | Verhalten                                                                                           |
+| -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| **Kein WebGPU**                                                | Klare Meldung: was fehlt, welcher Browser hilft. Kein leerer Canvas.                                |
+| **Datei unlesbar oder unbekanntes Format**                     | Benannter Fehler mit Dateiname und Grund. Die Anwendung bleibt bedienbar.                           |
+| **Szene zu groß für den Speicher**                             | Der Regler kappt auf ein tragbares Budget und weist sichtbar darauf hin, statt den Tab zu beenden.  |
 | **Grafikkarte verloren** (`device.lost`, z. B. Treiberproblem) | Wird abgefangen, Zustand neu aufgebaut. Scheitert das, erscheint eine Meldung mit Neuladen-Hinweis. |
 
 Fehlermeldungen benennen, **was passiert ist und was hilft** — keine Entschuldigungen,
@@ -184,21 +184,25 @@ Ab Schritt 1 liegt die Seite öffentlich (Cloudflare Pages). Begründung:
 ## 5. Prüfung
 
 ### 5.1 Lader
+
 Einheitstests gegen kleine Beispieldateien im Repository mit bekannter Splat-Anzahl und
 bekannten Werten. Geprüft werden außerdem die Fehlerfälle aus Abschnitt 3.
 
 ### 5.2 Sortierer
+
 Vergleichstest: Sortierer A und B bekommen dieselbe Szene und dieselbe Kamera; die
 ausgegebene Reihenfolge muss identisch sein. Zusätzlich eine Eigenschaftsprüfung: für
 zufällige Kamerapositionen muss die Ausgabe tatsächlich nach Tiefe absteigend geordnet
 sein.
 
 ### 5.3 Bild
+
 Vergleichsbildtest: feste Szene, feste Kamera, feste Auflösung. Das gerenderte Bild wird
 gegen ein hinterlegtes Referenzbild geprüft, mit einer Toleranz für unvermeidliche
 Unterschiede zwischen Grafikkarten. Änderungen am Bild müssen bewusst freigegeben werden.
 
 ### 5.4 Tempo
+
 Automatischer Messlauf auf einer festen Szene. **Der Test schlägt fehl, wenn die
 Bildrate unter dem Budget aus 1.4 liegt.** Damit ist das Abbruchkriterium ab Schritt 7
 dauerhaft überwacht und nicht erst am Ende feststellbar.
@@ -209,16 +213,16 @@ dauerhaft überwacht und nicht erst am Ende feststellbar.
 
 Jeder Schritt endet mit etwas Sichtbarem und einem Commit.
 
-| # | Schritt | Beweis, dass es fertig ist | Abende |
-|---|---|---|---|
-| 1 | Seite, Zeichenschleife, WebGPU-Verbindung, ein Dreieck | ein veröffentlichter Link | 2 |
-| 2 | Lader für `.ply`, Darstellung als Punkte | die Form der Szene ist als Punktwolke erkennbar | 3–4 |
-| 3 | Kamera: Umkreisen, Fliegen, Dämpfung, Finger | das Fliegen fühlt sich gut an, nicht nach Prototyp | 3–4 |
-| 4 | Splat-Rasterung statt Punkte | die Szene sieht aus wie ein Foto | 4–5 |
-| 5 | Sortierer A + Vergleichsbildtest | korrekte Durchsichtigkeit, Bild ist testgesichert | 3–4 |
-| 6 | Sortierer B auf der Grafikkarte ⚠️ | identisches Bild wie Schritt 5, aber flüssig bei 2 Mio. Splats | 6–10 |
-| 7 | Regler + Tempomessung | die gemessene Zahl: 60 fps im Budget | 3–4 |
-| 8 | Hülle: Ladezustand, Fehlerzustände, Gestaltung | der Link ist ohne Erklärung verschickbar | 2–3 |
+| #   | Schritt                                                | Beweis, dass es fertig ist                                     | Abende |
+| --- | ------------------------------------------------------ | -------------------------------------------------------------- | ------ |
+| 1   | Seite, Zeichenschleife, WebGPU-Verbindung, ein Dreieck | ein veröffentlichter Link                                      | 2      |
+| 2   | Lader für `.ply`, Darstellung als Punkte               | die Form der Szene ist als Punktwolke erkennbar                | 3–4    |
+| 3   | Kamera: Umkreisen, Fliegen, Dämpfung, Finger           | das Fliegen fühlt sich gut an, nicht nach Prototyp             | 3–4    |
+| 4   | Splat-Rasterung statt Punkte                           | die Szene sieht aus wie ein Foto                               | 4–5    |
+| 5   | Sortierer A + Vergleichsbildtest                       | korrekte Durchsichtigkeit, Bild ist testgesichert              | 3–4    |
+| 6   | Sortierer B auf der Grafikkarte ⚠️                     | identisches Bild wie Schritt 5, aber flüssig bei 2 Mio. Splats | 6–10   |
+| 7   | Regler + Tempomessung                                  | die gemessene Zahl: 60 fps im Budget                           | 3–4    |
+| 8   | Hülle: Ladezustand, Fehlerzustände, Gestaltung         | der Link ist ohne Erklärung verschickbar                       | 2–3    |
 
 **Summe: 26–35 Abende.**
 Bei **3 Abenden pro Woche** (bewusst konservativ angesetzt wegen Schichtarbeit und
@@ -231,11 +235,11 @@ einsatzbereit.
 
 ## 7. Offene Punkte
 
-| Punkt | Wann zu klären |
-|---|---|
-| Name und `.ai`-Domain | vor Schritt 8 |
-| Beispielszene für die Tests (Herkunft, Lizenz) | vor Schritt 2 |
-| Referenz-Laptop für die Tempomessung (welches Gerät gilt als „Mittelklasse") | vor Schritt 7 |
+| Punkt                                                                        | Wann zu klären |
+| ---------------------------------------------------------------------------- | -------------- |
+| Name und `.ai`-Domain                                                        | vor Schritt 8  |
+| Beispielszene für die Tests (Herkunft, Lizenz)                               | vor Schritt 2  |
+| Referenz-Laptop für die Tempomessung (welches Gerät gilt als „Mittelklasse") | vor Schritt 7  |
 
 ---
 

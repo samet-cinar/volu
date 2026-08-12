@@ -1,0 +1,7 @@
+# Im Repository gilt LF. Ohne diese Zeile meldet Git auf Windows bei jeder
+# Datei eine Zeilenende-Umstellung, und Unterschiede werden unlesbar.
+* text=auto eol=lf
+
+*.ply binary
+*.png binary
+*.jpg binary

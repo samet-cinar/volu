@@ -53,11 +53,7 @@ export function applyZoom(state: CameraState, wheelDelta: number, sceneRadius = 
 /** Richtung von der Kamera zum Ziel, sowie die beiden Bildschirmachsen im Raum. */
 function basisOf(state: CameraState): { right: Vec3; up: Vec3 } {
   const cp = Math.cos(state.pitch);
-  const toEye: Vec3 = [
-    cp * Math.sin(state.yaw),
-    Math.sin(state.pitch),
-    cp * Math.cos(state.yaw),
-  ];
+  const toEye: Vec3 = [cp * Math.sin(state.yaw), Math.sin(state.pitch), cp * Math.cos(state.yaw)];
   const right = normalize(cross([0, 1, 0], toEye));
   const up = cross(toEye, right);
   return { right, up };
@@ -179,7 +175,9 @@ export function attachControls(
     setState(applyZoom(getState(), e.deltaY, radius()));
   };
 
-  const contextMenu = (e: MouseEvent): void => e.preventDefault();
+  const contextMenu = (e: MouseEvent): void => {
+    e.preventDefault();
+  };
 
   const keyDown = (e: KeyboardEvent): void => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -191,7 +189,9 @@ export function attachControls(
     wake();
   };
   const keyUp = (e: KeyboardEvent): void => void pressed.delete(e.key.toLowerCase());
-  const blur = (): void => pressed.clear();
+  const blur = (): void => {
+    pressed.clear();
+  };
 
   canvas.addEventListener('pointerdown', down);
   canvas.addEventListener('pointermove', move);
@@ -203,45 +203,54 @@ export function attachControls(
   window.addEventListener('keyup', keyUp);
   window.addEventListener('blur', blur);
 
+  /** Tastatur: dreht, kippt und zoomt, solange eine Taste gehalten wird. */
+  function stepKeys(state: CameraState, dtSeconds: number): void {
+    const turn = 1.4 * dtSeconds;
+    const held = (...keys: string[]): boolean => keys.some((k) => pressed.has(k));
+
+    let next = state;
+    if (held('arrowleft', 'a')) next = { ...next, yaw: next.yaw - turn };
+    if (held('arrowright', 'd')) next = { ...next, yaw: next.yaw + turn };
+    if (held('arrowup', 'w')) next = { ...next, pitch: clampPitch(next.pitch + turn) };
+    if (held('arrowdown', 's')) next = { ...next, pitch: clampPitch(next.pitch - turn) };
+    if (held('+', '=')) next = applyZoom(next, -600 * dtSeconds, radius());
+    if (held('-')) next = applyZoom(next, 600 * dtSeconds, radius());
+    setState(next);
+  }
+
+  /** Nachlauf nach dem Loslassen. */
+  function stepMomentum(state: CameraState, dtSeconds: number): void {
+    setState({
+      ...state,
+      yaw: state.yaw + momentum.yaw,
+      pitch: clampPitch(state.pitch + momentum.pitch),
+    });
+    momentum = dampen(momentum, dtSeconds);
+  }
+
+  /** Langsames Umkreisen, wenn längere Zeit niemand etwas tut. */
+  function stepIdle(state: CameraState, dtSeconds: number): void {
+    idleSeconds += dtSeconds;
+    if (options.idleOrbit && !options.idleOrbit()) return;
+
+    const strength = idleStrength(idleSeconds);
+    if (strength > 0) {
+      setState({ ...state, yaw: state.yaw + IDLE_SPEED * strength * dtSeconds * Math.PI });
+    }
+  }
+
   return {
     step(dtSeconds: number): void {
       const state = getState();
 
       if (pressed.size > 0) {
-        const turn = 1.4 * dtSeconds;
-        let next = state;
-        if (pressed.has('arrowleft') || pressed.has('a')) next = { ...next, yaw: next.yaw - turn };
-        if (pressed.has('arrowright') || pressed.has('d')) next = { ...next, yaw: next.yaw + turn };
-        if (pressed.has('arrowup') || pressed.has('w')) {
-          next = { ...next, pitch: clampPitch(next.pitch + turn) };
-        }
-        if (pressed.has('arrowdown') || pressed.has('s')) {
-          next = { ...next, pitch: clampPitch(next.pitch - turn) };
-        }
-        if (pressed.has('+') || pressed.has('=')) next = applyZoom(next, -600 * dtSeconds, radius());
-        if (pressed.has('-')) next = applyZoom(next, 600 * dtSeconds, radius());
-        setState(next);
-        return;
-      }
-
-      if (active.size === 0 && (momentum.yaw !== 0 || momentum.pitch !== 0)) {
-        setState({
-          ...state,
-          yaw: state.yaw + momentum.yaw,
-          pitch: clampPitch(state.pitch + momentum.pitch),
-        });
-        momentum = dampen(momentum, dtSeconds);
-        return;
-      }
-
-      if (active.size > 0) return;
-
-      idleSeconds += dtSeconds;
-      if (options.idleOrbit && !options.idleOrbit()) return;
-
-      const strength = idleStrength(idleSeconds);
-      if (strength > 0) {
-        setState({ ...state, yaw: state.yaw + IDLE_SPEED * strength * dtSeconds * Math.PI });
+        stepKeys(state, dtSeconds);
+      } else if (active.size > 0) {
+        // Solange jemand zieht, führt der Zeiger — hier ist nichts zu tun.
+      } else if (momentum.yaw !== 0 || momentum.pitch !== 0) {
+        stepMomentum(state, dtSeconds);
+      } else {
+        stepIdle(state, dtSeconds);
       }
     },
 
@@ -262,6 +271,15 @@ export function attachControls(
 }
 
 const KEYS = new Set([
-  'arrowleft', 'arrowright', 'arrowup', 'arrowdown',
-  'a', 'd', 'w', 's', '+', '=', '-',
+  'arrowleft',
+  'arrowright',
+  'arrowup',
+  'arrowdown',
+  'a',
+  'd',
+  'w',
+  's',
+  '+',
+  '=',
+  '-',
 ]);

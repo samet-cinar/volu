@@ -3,15 +3,27 @@ import { parsePly, PlyFormatError } from '../src/scene/ply';
 import { MAX_SPLATS, MAX_SCALE } from '../src/scene/limits';
 
 const PROPS = [
-  'x', 'y', 'z',
-  'f_dc_0', 'f_dc_1', 'f_dc_2',
+  'x',
+  'y',
+  'z',
+  'f_dc_0',
+  'f_dc_1',
+  'f_dc_2',
   'opacity',
-  'scale_0', 'scale_1', 'scale_2',
-  'rot_0', 'rot_1', 'rot_2', 'rot_3',
+  'scale_0',
+  'scale_1',
+  'scale_2',
+  'rot_0',
+  'rot_1',
+  'rot_2',
+  'rot_3',
 ];
 
 /** Baut eine .ply im Speicher — so lassen sich Angriffe gezielt nachstellen. */
-function buildPly(rows: number[][], overrides: { count?: number; props?: string[] } = {}): ArrayBuffer {
+function buildPly(
+  rows: number[][],
+  overrides: { count?: number; props?: string[] } = {},
+): ArrayBuffer {
   const props = overrides.props ?? PROPS;
   const count = overrides.count ?? rows.length;
   const header =
@@ -41,20 +53,22 @@ describe('Grenzwerte gegen bösartige Dateien', () => {
   });
 
   it('lehnt einen Kopf ohne end_header ab, statt ewig zu suchen', () => {
-    const junk = new TextEncoder().encode('ply\nformat binary_little_endian 1.0\n'.padEnd(200, 'x'));
-    expect(() => parsePly(junk.buffer as ArrayBuffer)).toThrow(/end_header/);
+    const junk = new TextEncoder().encode(
+      'ply\nformat binary_little_endian 1.0\n'.padEnd(200, 'x'),
+    );
+    expect(() => parsePly(junk.buffer)).toThrow(/end_header/);
   });
 
   it('lehnt einen Kopf ohne jede Eigenschaft ab', () => {
     const header = 'ply\nformat binary_little_endian 1.0\nelement vertex 0\nend_header\n';
     const bytes = new TextEncoder().encode(header);
-    expect(() => parsePly(bytes.buffer as ArrayBuffer)).toThrow(/keine einzige Eigenschaft/);
+    expect(() => parsePly(bytes.buffer)).toThrow(/keine einzige Eigenschaft/);
   });
 
   it('lehnt Textdateien im .ply-Gewand ab', () => {
     const header = 'ply\nformat ascii 1.0\nelement vertex 1\nproperty float x\nend_header\n1 2 3\n';
     const bytes = new TextEncoder().encode(header);
-    expect(() => parsePly(bytes.buffer as ArrayBuffer)).toThrow(/binary_little_endian/);
+    expect(() => parsePly(bytes.buffer)).toThrow(/binary_little_endian/);
   });
 
   it('lehnt eine Datei ab, der die Splat-Eigenschaften fehlen', () => {

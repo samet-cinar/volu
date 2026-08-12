@@ -30,7 +30,7 @@ export function describeState(state: ShellState): { titel: string; text: string 
 }
 
 /** Die Messwerte als lesbare Paare. Rein, damit prüfbar. */
-export function formatStats(stats: RenderStats): Array<[string, string]> {
+export function formatStats(stats: RenderStats): [string, string][] {
   return [
     ['Bilder/s', stats.fps > 0 ? Math.round(stats.fps).toString() : '—'],
     ['Bildzeit', stats.frameMs > 0 ? `${stats.frameMs.toFixed(1)} ms` : '—'],
@@ -52,7 +52,7 @@ export interface Shell {
 function el<K extends keyof HTMLElementTagNameMap>(
   tag: K,
   attrs: Record<string, string> = {},
-  ...children: Array<Node | string>
+  ...children: (Node | string)[]
 ): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag);
   for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
@@ -65,7 +65,7 @@ function mark(): SVGSVGElement {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
   svg.setAttribute('aria-hidden', 'true');
-  const blobs: Array<[number, number, number, number, string]> = [
+  const blobs: [number, number, number, number, string][] = [
     [9, 10, 7, 5, '0.85'],
     [15.5, 12.5, 6, 4.5, '0.55'],
     [12, 15.5, 5.5, 3.5, '0.3'],
@@ -179,7 +179,9 @@ export function createShell(root: HTMLElement): Shell {
     about.hidden = shown;
   });
 
-  openButton.addEventListener('click', () => fileInput.click());
+  openButton.addEventListener('click', () => {
+    fileInput.click();
+  });
 
   return {
     set(state: ShellState): void {

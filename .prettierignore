@@ -1,0 +1,7 @@
+dist
+node_modules
+package-lock.json
+docs/bilder
+public/scene.ply
+.impeccable
+.wrangler

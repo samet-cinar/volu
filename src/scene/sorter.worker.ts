@@ -29,7 +29,7 @@ ctx.onmessage = (event: MessageEvent<InMessage>): void => {
   // je Bild neu angelegt zu werden. Bei zwei Millionen Splats spart das
   // 8 MB Speicherverkehr pro Bild.
   const out =
-    message.recycled && message.recycled.byteLength === count * 4
+    message.recycled?.byteLength === count * 4
       ? new Uint32Array(message.recycled)
       : new Uint32Array(count);
 

@@ -13,7 +13,11 @@ export interface GpuContext {
 }
 
 export async function initGpu(canvas: HTMLCanvasElement): Promise<GpuContext> {
-  const gpu = (navigator as Navigator).gpu;
+  // Die Typen von @webgpu/types geben `navigator.gpu` als immer vorhanden aus.
+  // Zur Laufzeit stimmt das nicht: ältere Browser kennen die Schnittstelle gar
+  // nicht. Genau dafür ist diese Prüfung da — der Umweg über `Partial` macht
+  // die Wahrheit für die Typprüfung sichtbar, statt sie stumm zu schalten.
+  const { gpu } = navigator as Partial<Navigator>;
   if (!gpu) {
     throw new WebGPUUnavailableError(
       'Dieser Browser kann kein WebGPU. Chrome, Edge, Firefox oder Safari in einer aktuellen Fassung öffnen.',
