@@ -3,6 +3,26 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.2.1] — 2026-08-12
+
+### Neu
+
+- **`.splat`-Format wird gelesen** (32 Byte je Splat, Ausdehnung linear, Farbe und
+  Drehung auf Bytes gestaucht). Die Oberfläche hat es vorher beworben, ohne es zu
+  können — wer eine `.splat` ablegte, bekam „das ist keine .ply-Datei".
+- **Formaterkennung über den Inhalt**, nicht über die Dateiendung. Eine umbenannte
+  Datei funktioniert; die Endung dient nur noch der Fehlermeldung.
+- **Vergleichstest beider Formate:** die Demo-Szene wird aus derselben Quelle in
+  beide Formate geschrieben, und ein Test prüft, dass beide Parser dasselbe liefern.
+  Das fängt genau die Fehler, die einzeln unauffällig bleiben — eine vergessene
+  Exponentialfunktion, ein vertauschtes Quaternion, ein falscher Farbfaktor.
+- Werden mehrere Dateien abgelegt, wird die genommen, die nach einer Szene aussieht.
+
+### Behoben
+
+- Der Ladebalken animierte `width` und erzwang damit bei jeder Fortschrittsmeldung eine
+  neue Layout-Berechnung — ausgerechnet während geladen wird. Jetzt über `transform`.
+
 ## [0.2.0] — 2026-08-12
 
 Aus dem Punktbetrachter wird ein echter Splat-Renderer mit Marke.

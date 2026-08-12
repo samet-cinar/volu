@@ -5,3 +5,5 @@ test/fixtures/*.ply
 public/scene.ply
 
 .impeccable/
+test/fixtures/*.splat
+public/*.splat

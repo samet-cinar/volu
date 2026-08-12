@@ -1,20 +1,26 @@
-import { parsePly } from './ply';
+import { parseScene } from './parse';
 
 /**
- * Der Umweg ueber eine eigene Beschreibung ist Absicht: die vollstaendigen
+ * Der Umweg über eine eigene Beschreibung ist Absicht: die vollständigen
  * Worker-Typen von TypeScript vertragen sich nicht mit der DOM-Bibliothek,
  * und diese Datei braucht ohnehin nur zwei Dinge davon.
  */
 interface WorkerScope {
-  onmessage: ((event: MessageEvent<ArrayBuffer>) => void) | null;
+  onmessage: ((event: MessageEvent<Auftrag>) => void) | null;
   postMessage(message: unknown, transfer?: Transferable[]): void;
+}
+
+export interface Auftrag {
+  buffer: ArrayBuffer;
+  /** Nur für die Fehlermeldung — über das Format entscheidet der Inhalt. */
+  name: string;
 }
 
 const ctx = self as unknown as WorkerScope;
 
-ctx.onmessage = (event: MessageEvent<ArrayBuffer>): void => {
+ctx.onmessage = (event: MessageEvent<Auftrag>): void => {
   try {
-    const scene = parsePly(event.data);
+    const scene = parseScene(event.data.buffer, event.data.name);
     ctx.postMessage({ ok: true, scene }, [
       scene.positions.buffer,
       scene.scales.buffer,

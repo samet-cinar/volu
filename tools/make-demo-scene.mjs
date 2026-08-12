@@ -18,6 +18,16 @@ const toFdc = (c) => (c - 0.5) / SH_C0;
 const toRawOpacity = (a) => Math.log(a / (1 - a));
 const toRawScale = (s) => Math.log(s);
 
+/**
+ * Mit `--klein` entsteht eine winzige Szene unter `test/fixtures/` statt der
+ * vollen unter `public/`. Der Vergleichstest der beiden Formate braucht das.
+ */
+const klein = process.argv.includes('--klein');
+const anteil = klein ? 0.002 : 1;
+const zielOrdner = klein ? '../test/fixtures/' : '../public/';
+const anzahl = (n) => Math.max(4, Math.round(n * anteil));
+
+/** Die Splats in menschenlesbarer Form. Die Umrechnung passiert erst beim Schreiben. */
 const splats = [];
 
 /**
@@ -28,22 +38,7 @@ const splats = [];
  * @param a  Deckkraft 0…1
  */
 function push(p, c, s, q = [1, 0, 0, 0], a = 0.92) {
-  splats.push([
-    p[0],
-    p[1],
-    p[2],
-    toFdc(c[0]),
-    toFdc(c[1]),
-    toFdc(c[2]),
-    toRawOpacity(a),
-    toRawScale(s[0]),
-    toRawScale(s[1]),
-    toRawScale(s[2]),
-    q[0],
-    q[1],
-    q[2],
-    q[3],
-  ]);
+  splats.push({ p, c, s, q, a });
 }
 
 const jitter = (amount) => (Math.random() - 0.5) * amount;
@@ -55,7 +50,7 @@ const jitter = (amount) => (Math.random() - 0.5) * amount;
 // Wände ihn übermalen.
 const R = 1.15;
 const r = 0.4;
-for (let i = 0; i < 90000; i++) {
+for (let i = 0; i < anzahl(90000); i++) {
   const u = Math.random() * Math.PI * 2;
   const v = Math.random() * Math.PI * 2;
   const cv = Math.cos(v);
@@ -73,7 +68,7 @@ for (let i = 0; i < 90000; i++) {
 }
 
 // ---- Boden ----------------------------------------------------------------
-for (let i = 0; i < 70000; i++) {
+for (let i = 0; i < anzahl(70000); i++) {
   const x = (Math.random() - 0.5) * 6.4;
   const z = (Math.random() - 0.5) * 6.4;
   // Sanfte Aufhellung zur Mitte hin, damit die Fläche nicht tot wirkt.
@@ -83,7 +78,7 @@ for (let i = 0; i < 70000; i++) {
 }
 
 // ---- Rückwand -------------------------------------------------------------
-for (let i = 0; i < 45000; i++) {
+for (let i = 0; i < anzahl(45000); i++) {
   const x = (Math.random() - 0.5) * 6.4;
   const y = -1.5 + Math.random() * 3;
   const shade = 0.2 + 0.04 * Math.random();
@@ -95,7 +90,7 @@ for (let i = 0; i < 45000; i++) {
 }
 
 // ---- Linke Wand -----------------------------------------------------------
-for (let i = 0; i < 45000; i++) {
+for (let i = 0; i < anzahl(45000); i++) {
   const z = (Math.random() - 0.5) * 6.4;
   const y = -1.5 + Math.random() * 3;
   const shade = 0.16 + 0.04 * Math.random();
@@ -106,7 +101,13 @@ for (let i = 0; i < 45000; i++) {
   );
 }
 
-const props = [
+// ---------------------------------------------------------------------------
+// Schreiben — beide Formate aus **derselben** Quelle. Nur so ist der
+// Vergleichstest aussagekräftig: weicht das Ergebnis ab, liegt es an einem
+// der beiden Parser und nicht an unterschiedlichen Ausgangsdaten.
+// ---------------------------------------------------------------------------
+
+const PROPS = [
   'x',
   'y',
   'z',
@@ -123,16 +124,73 @@ const props = [
   'rot_3',
 ];
 
-const header =
-  'ply\nformat binary_little_endian 1.0\n' +
-  'comment VOLU Demo-Szene, erzeugt von tools/make-demo-scene.mjs\n' +
-  `element vertex ${splats.length}\n` +
-  props.map((p) => `property float ${p}\n`).join('') +
-  'end_header\n';
+function schreibePly() {
+  const header =
+    'ply\nformat binary_little_endian 1.0\n' +
+    'comment VOLU Demo-Szene, erzeugt von tools/make-demo-scene.mjs\n' +
+    `element vertex ${splats.length}\n` +
+    PROPS.map((p) => `property float ${p}\n`).join('') +
+    'end_header\n';
 
-const body = new Float32Array(splats.flat());
-const target = fileURLToPath(new URL('../public/scene.ply', import.meta.url));
-mkdirSync(dirname(target), { recursive: true });
-writeFileSync(target, Buffer.concat([Buffer.from(header, 'ascii'), Buffer.from(body.buffer)]));
+  const body = new Float32Array(splats.length * PROPS.length);
+  splats.forEach(({ p, c, s, q, a }, i) => {
+    body.set(
+      [
+        p[0],
+        p[1],
+        p[2],
+        toFdc(c[0]),
+        toFdc(c[1]),
+        toFdc(c[2]),
+        toRawOpacity(a),
+        toRawScale(s[0]),
+        toRawScale(s[1]),
+        toRawScale(s[2]),
+        q[0],
+        q[1],
+        q[2],
+        q[3],
+      ],
+      i * PROPS.length,
+    );
+  });
 
-console.log(`public/scene.ply geschrieben: ${splats.length.toLocaleString('de-DE')} Splats`);
+  return Buffer.concat([Buffer.from(header, 'ascii'), Buffer.from(body.buffer)]);
+}
+
+const STRIDE = 32;
+const zuByte = (v) => Math.min(255, Math.max(0, Math.round(v)));
+
+function schreibeSplat() {
+  const buffer = Buffer.alloc(splats.length * STRIDE);
+
+  splats.forEach(({ p, c, s, q, a }, i) => {
+    const at = i * STRIDE;
+    for (let k = 0; k < 3; k++) {
+      buffer.writeFloatLE(p[k], at + k * 4);
+      // Hier steht die Ausdehnung linear — anders als in .ply.
+      buffer.writeFloatLE(s[k], at + 12 + k * 4);
+      buffer[at + 24 + k] = zuByte(c[k] * 255);
+    }
+    buffer[at + 27] = zuByte(a * 255);
+    for (let k = 0; k < 4; k++) buffer[at + 28 + k] = zuByte(q[k] * 128 + 128);
+  });
+
+  return buffer;
+}
+
+function schreibe(name, inhalt) {
+  const ziel = fileURLToPath(new URL(zielOrdner + name, import.meta.url));
+  mkdirSync(dirname(ziel), { recursive: true });
+  writeFileSync(ziel, inhalt);
+  return ziel;
+}
+
+const basis = klein ? 'demo' : 'scene';
+schreibe(`${basis}.ply`, schreibePly());
+schreibe(`${basis}.splat`, schreibeSplat());
+
+console.log(
+  `${zielOrdner.replace('../', '')}${basis}.{ply,splat} geschrieben: ` +
+    `${splats.length.toLocaleString('de-DE')} Splats`,
+);

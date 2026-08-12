@@ -10,7 +10,7 @@ type WorkerReply = { ok: true; scene: SplatScene } | { ok: false; message: strin
  * wenige Millisekunden und hat zwei Vorteile: eine kaputte Datei kann keinen
  * dauerhaften Zustand hinterlassen, und der Speicher ist danach sicher frei.
  */
-function parseInWorker(buffer: ArrayBuffer): Promise<SplatScene> {
+function parseInWorker(buffer: ArrayBuffer, name: string): Promise<SplatScene> {
   const worker = new Worker(new URL('./loader.worker.ts', import.meta.url), { type: 'module' });
   return new Promise<SplatScene>((resolve, reject) => {
     worker.onmessage = (event: MessageEvent<WorkerReply>): void => {
@@ -22,7 +22,7 @@ function parseInWorker(buffer: ArrayBuffer): Promise<SplatScene> {
       worker.terminate();
       reject(new Error('Das Auswerten im Hintergrund ist unerwartet abgebrochen.'));
     };
-    worker.postMessage(buffer, [buffer]);
+    worker.postMessage({ buffer, name }, [buffer]);
   });
 }
 
@@ -78,7 +78,7 @@ export async function loadScene(
     onProgress(1);
   }
 
-  return parseInWorker(buffer);
+  return parseInWorker(buffer, url);
 }
 
 /**
@@ -97,5 +97,5 @@ export async function readSceneFile(file: File): Promise<SplatScene> {
   if (file.size === 0) {
     throw new Error(`"${file.name}" ist leer.`);
   }
-  return parseInWorker(await file.arrayBuffer());
+  return parseInWorker(await file.arrayBuffer(), file.name);
 }

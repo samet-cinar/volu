@@ -49,7 +49,13 @@ export function attachDropZone(root: HTMLElement, handlers: DropHandlers): () =>
     depth = 0;
     handlers.onLeave();
 
-    const file = e.dataTransfer?.files[0];
+    // Werden mehrere Dateien abgelegt, wird die genommen, die nach einer Szene
+    // aussieht — sonst gewinnt sonst zufällig die erste. Über das Format
+    // entscheidet trotzdem der Inhalt, nicht die Endung.
+    // `at(0)` statt `[0]`: der Rückgabetyp ist ehrlich `File | undefined`,
+    // während die Indexschreibweise ein vorhandenes Element behauptet.
+    const files = [...(e.dataTransfer?.files ?? [])];
+    const file = files.find((f) => looksLikeScene(f.name)) ?? files.at(0);
     if (file) handlers.onFile(file);
   };
 

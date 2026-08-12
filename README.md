@@ -51,8 +51,9 @@ npm run dev
 Voraussetzung: Node ≥ 20.19 und ein Browser mit WebGPU (Chrome, Edge, Firefox oder
 Safari in aktueller Fassung). Fehlt WebGPU, sagt die Seite es in einem klaren Satz.
 
-**Eigene Aufnahme ansehen:** eine `.ply` einfach ins Fenster ziehen. Sie wird im Tab
-gelesen und verlässt das Gerät nicht.
+**Eigene Aufnahme ansehen:** eine `.ply` oder `.splat` einfach ins Fenster ziehen. Sie
+wird im Tab gelesen und verlässt das Gerät nicht. Über das Format entscheidet der
+**Inhalt**, nicht die Dateiendung — eine umbenannte Datei funktioniert trotzdem.
 
 ## Befehle
 
@@ -60,10 +61,10 @@ gelesen und verlässt das Gerät nicht.
 | ------------------------ | ------------------------------------------------------------------ |
 | `npm run dev`            | Entwicklungsserver                                                 |
 | `npm run verify`         | **die ganze Kette**: Format, Linter, Typen, Bau, Tests, Sicherheit |
-| `npm test`               | 86 Tests, unter einer Sekunde, ohne Browser                        |
+| `npm test`               | 111 Tests, unter einer Sekunde, ohne Browser                       |
 | `npm run build`          | Typprüfung und Auslieferungsstand nach `dist/`                     |
 | `npm run check:security` | prüft `dist/` gegen das eigene Sicherheitsversprechen              |
-| `npm run scene:demo`     | Demo-Szene neu erzeugen                                            |
+| `npm run scene:demo`     | Demo-Szene neu erzeugen (schreibt `.ply` **und** `.splat`)         |
 
 ## Steuerung
 
@@ -86,7 +87,7 @@ src/gpu/      Anbindung, Pipeline, Shader, Regler     braucht eine Grafikkarte
 ```
 
 Der Leitgedanke: **alles, was ohne Grafikkarte auskommt, ist eine reine Funktion und hat
-einen Test.** Deshalb laufen 86 Tests in unter einer Sekunde in Node, ganz ohne Browser.
+einen Test.** Deshalb laufen 111 Tests in unter einer Sekunde in Node, ganz ohne Browser.
 Näheres in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Sicherheit in drei Sätzen
