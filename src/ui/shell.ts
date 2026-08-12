@@ -190,7 +190,10 @@ export function createShell(root: HTMLElement): Shell {
       title.textContent = titel;
       text.textContent = body;
       bar.hidden = state.kind !== 'laden';
-      if (state.kind === 'laden') fill.style.width = `${Math.round(state.anteil * 100)}%`;
+      if (state.kind === 'laden') {
+        // Über die Skalierung, nicht die Breite — siehe Begründung in shell.css.
+        fill.style.transform = `scaleX(${Math.min(1, Math.max(0, state.anteil))})`;
+      }
     },
 
     setStats(next: RenderStats): void {

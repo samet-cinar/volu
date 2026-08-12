@@ -218,11 +218,20 @@ button[aria-pressed='true'] {
   overflow: hidden;
 }
 
+/*
+ * Der Balken wächst über `transform`, nicht über `width`. Eine Breiten-
+ * animation zwingt den Browser bei jeder Fortschrittsmeldung zu einer neuen
+ * Layout-Berechnung — ausgerechnet während geladen und ausgewertet wird, also
+ * wenn der Hauptweg ohnehin beschäftigt ist. `scaleX` läuft daran vorbei.
+ */
 .bar i {
   display: block;
   height: 100%;
+  width: 100%;
+  transform: scaleX(0);
+  transform-origin: left center;
   background: var(--accent);
-  transition: width 0.18s linear;
+  transition: transform 0.18s linear;
 }
 
 /* ---------- Messwerte, unten rechts ---------- */
