@@ -1,21 +1,54 @@
 import type { SplatScene } from './types';
+import { MAX_FILE_BYTES } from './limits';
 
 type WorkerReply = { ok: true; scene: SplatScene } | { ok: false; message: string };
 
 /**
- * Laedt eine Szene und laesst sie im Hintergrund-Thread auswerten,
- * damit die Seite waehrend des Auswertens nicht einfriert.
+ * Wertet einen Datei-Inhalt in einem Hintergrund-Thread aus.
+ *
+ * Der Thread wird je Vorgang neu erzeugt und danach beendet. Das kostet
+ * wenige Millisekunden und hat zwei Vorteile: eine kaputte Datei kann keinen
+ * dauerhaften Zustand hinterlassen, und der Speicher ist danach sicher frei.
  */
+function parseInWorker(buffer: ArrayBuffer): Promise<SplatScene> {
+  const worker = new Worker(new URL('./loader.worker.ts', import.meta.url), { type: 'module' });
+  return new Promise<SplatScene>((resolve, reject) => {
+    worker.onmessage = (event: MessageEvent<WorkerReply>): void => {
+      worker.terminate();
+      if (event.data.ok) resolve(event.data.scene);
+      else reject(new Error(event.data.message));
+    };
+    worker.onerror = (): void => {
+      worker.terminate();
+      reject(new Error('Das Auswerten im Hintergrund ist unerwartet abgebrochen.'));
+    };
+    worker.postMessage(buffer, [buffer]);
+  });
+}
+
+/** Lädt eine Szene von einer Adresse. */
 export async function loadScene(
   url: string,
   onProgress: (fraction: number) => void,
 ): Promise<SplatScene> {
-  const response = await fetch(url);
+  let response: Response;
+  try {
+    response = await fetch(url);
+  } catch {
+    throw new Error(`Die Szene "${url}" ist nicht erreichbar.`);
+  }
+
   if (!response.ok) {
-    throw new Error(`Die Szene konnte nicht geladen werden (HTTP ${response.status}).`);
+    throw new Error(`Die Szene "${url}" konnte nicht geladen werden (HTTP ${response.status}).`);
   }
 
   const total = Number(response.headers.get('content-length') ?? 0);
+  if (total > MAX_FILE_BYTES) {
+    throw new Error(
+      `Die Szene ist ${Math.round(total / 1024 / 1024)} MB groß und überschreitet die Obergrenze.`,
+    );
+  }
+
   const reader = response.body?.getReader();
   let buffer: ArrayBuffer;
 
@@ -25,8 +58,12 @@ export async function loadScene(
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
-      chunks.push(value);
       received += value.byteLength;
+      if (received > MAX_FILE_BYTES) {
+        void reader.cancel();
+        throw new Error('Die Szene ist größer als erlaubt und wurde abgebrochen.');
+      }
+      chunks.push(value);
       onProgress(Math.min(1, received / total));
     }
     const merged = new Uint8Array(received);
@@ -41,19 +78,24 @@ export async function loadScene(
     onProgress(1);
   }
 
-  const worker = new Worker(new URL('./loader.worker.ts', import.meta.url), { type: 'module' });
-  try {
-    return await new Promise<SplatScene>((resolve, reject) => {
-      worker.onmessage = (event: MessageEvent<WorkerReply>): void => {
-        if (event.data.ok) resolve(event.data.scene);
-        else reject(new Error(event.data.message));
-      };
-      worker.onerror = (): void => {
-        reject(new Error('Das Auswerten im Hintergrund ist abgebrochen.'));
-      };
-      worker.postMessage(buffer, [buffer]);
-    });
-  } finally {
-    worker.terminate();
+  return parseInWorker(buffer);
+}
+
+/**
+ * Liest eine Datei, die jemand auf die Seite gezogen hat.
+ *
+ * Sie wird ausschließlich im Speicher dieses Tabs gelesen. Es gibt keinen
+ * Weg nach draußen — die Inhaltsrichtlinie der Seite verbietet jede Verbindung
+ * zu fremden Adressen (siehe `public/_headers`).
+ */
+export async function readSceneFile(file: File): Promise<SplatScene> {
+  if (file.size > MAX_FILE_BYTES) {
+    throw new Error(
+      `"${file.name}" ist ${Math.round(file.size / 1024 / 1024)} MB groß und überschreitet die Obergrenze.`,
+    );
   }
+  if (file.size === 0) {
+    throw new Error(`"${file.name}" ist leer.`);
+  }
+  return parseInWorker(await file.arrayBuffer());
 }

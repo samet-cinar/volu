@@ -1,31 +1,222 @@
-export type ShellState =
-  | { kind: 'laden'; fraction: number }
-  | { kind: 'bereit'; count: number }
-  | { kind: 'fehler'; message: string };
+import './shell.css';
+import type { RenderStats } from '../gpu/renderer';
 
-export function describeState(state: ShellState): string {
+export const BRAND = 'VOLU';
+export const CLAIM = 'Räume, gerechnet auf deinem Gerät';
+
+export type ShellState =
+  | { kind: 'laden'; anteil: number; quelle: string }
+  | { kind: 'bereit'; splats: number; quelle: string }
+  | { kind: 'fehler'; titel: string; text: string };
+
+const de = (n: number): string => n.toLocaleString('de-DE');
+
+/** Überschrift und Text eines Zustands. Rein, damit prüfbar. */
+export function describeState(state: ShellState): { titel: string; text: string } {
   switch (state.kind) {
     case 'laden':
-      return `Szene wird geladen … ${Math.round(state.fraction * 100)} %`;
+      return {
+        titel: `${Math.round(state.anteil * 100)} % geladen`,
+        text: state.quelle,
+      };
     case 'bereit':
-      // Bewusst de-DE statt de-AT: Node trennt bei de-AT mit einem schmalen
-      // geschuetzten Leerzeichen, das je nach Schrift unsauber bricht.
-      // Der Punkt ist auf jedem Geraet eindeutig.
-      return `${state.count.toLocaleString('de-DE')} Splats geladen.`;
+      return {
+        titel: `${de(state.splats)} Splats`,
+        text: `${state.quelle} · alles auf diesem Gerät gerechnet`,
+      };
     case 'fehler':
-      return state.message;
+      return { titel: state.titel, text: state.text };
   }
+}
+
+/** Die Messwerte als lesbare Paare. Rein, damit prüfbar. */
+export function formatStats(stats: RenderStats): Array<[string, string]> {
+  return [
+    ['Bilder/s', stats.fps > 0 ? Math.round(stats.fps).toString() : '—'],
+    ['Bildzeit', stats.frameMs > 0 ? `${stats.frameMs.toFixed(1)} ms` : '—'],
+    ['Auflösung', `${stats.width}×${stats.height}`],
+    ['Güte', `${Math.round(stats.scale * 100)} %`],
+    ['Splats', de(stats.splats)],
+    ['Serverlast', '0'],
+  ];
 }
 
 export interface Shell {
   set(state: ShellState): void;
+  setStats(stats: RenderStats): void;
+  setDropActive(active: boolean): void;
+  onResetView(handler: () => void): void;
+  onOpenFile(handler: (file: File) => void): void;
 }
 
-export function createShell(element: HTMLElement): Shell {
+function el<K extends keyof HTMLElementTagNameMap>(
+  tag: K,
+  attrs: Record<string, string> = {},
+  ...children: Array<Node | string>
+): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  node.append(...children);
+  return node;
+}
+
+/** Das Zeichen: drei sich überlagernde weiche Flecken — ein Splat, wie er ist. */
+function mark(): SVGSVGElement {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const blobs: Array<[number, number, number, number, string]> = [
+    [9, 10, 7, 5, '0.85'],
+    [15.5, 12.5, 6, 4.5, '0.55'],
+    [12, 15.5, 5.5, 3.5, '0.3'],
+  ];
+  for (const [cx, cy, rx, ry, opacity] of blobs) {
+    const ellipse = document.createElementNS('http://www.w3.org/2000/svg', 'ellipse');
+    ellipse.setAttribute('cx', String(cx));
+    ellipse.setAttribute('cy', String(cy));
+    ellipse.setAttribute('rx', String(rx));
+    ellipse.setAttribute('ry', String(ry));
+    ellipse.setAttribute('fill', '#e8a44e');
+    ellipse.setAttribute('opacity', opacity);
+    svg.append(ellipse);
+  }
+  return svg;
+}
+
+const ABOUT_HTML = `
+  <h2>Wie das hier funktioniert</h2>
+  <p>
+    Diese Seite zeigt eine Aufnahme aus <strong>3D-Gauss-Splats</strong>: statt Dreiecken
+    besteht die Szene aus Millionen weicher, gerichteter Farbflecken. Jeder davon hat eine
+    Lage, eine Ausdehnung, eine Drehung und eine Deckkraft.
+  </p>
+  <h3>Was dein Gerät gerade tut</h3>
+  <p>
+    Für jedes Bild wird jeder Splat in die Bildebene projiziert, seine Ellipse berechnet und
+    von hinten nach vorne übereinandergelegt. Das läuft auf <strong>deiner Grafikkarte</strong>,
+    über WebGPU. Die Reihenfolge wird nebenher in einem zweiten Rechenweg sortiert, damit die
+    Bildrate nie an der Sortierung hängt.
+  </p>
+  <h3>Was hier nicht passiert</h3>
+  <p>
+    Es wird nichts hochgeladen und nichts gemessen. Die Seite darf gar keine Verbindung nach
+    außen aufbauen — das verbietet ihre eigene Inhaltsrichtlinie, nachlesbar in den
+    Kopfzeilen. Ziehst du eine eigene Datei hierher, bleibt sie in diesem Tab.
+  </p>
+  <h3>Steuerung</h3>
+  <dl class="keys">
+    <dt><kbd>Ziehen</kbd></dt><dd>drehen</dd>
+    <dt><kbd>Umschalt</kbd> + Ziehen</dt><dd>verschieben</dd>
+    <dt><kbd>Rad</kbd> · <kbd>+</kbd> <kbd>−</kbd></dt><dd>näher, weiter</dd>
+    <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Pfeile</dt><dd>umkreisen</dd>
+    <dt><kbd>Datei ablegen</kbd></dt><dd>eigene .ply ansehen</dd>
+  </dl>
+`;
+
+export function createShell(root: HTMLElement): Shell {
+  const brandLine = el('div', { class: 'wordmark panel' });
+  brandLine.append(mark(), el('b', {}, BRAND), el('span', {}, CLAIM));
+
+  const fileInput = el('input', {
+    type: 'file',
+    accept: '.ply,.splat',
+    hidden: '',
+    id: 'datei',
+  });
+
+  const openButton = el('button', { type: 'button' }, 'Datei öffnen');
+  const resetButton = el('button', { type: 'button' }, 'Ansicht zurück');
+  const statsButton = el('button', { type: 'button', 'aria-pressed': 'true' }, 'Messwerte');
+  const aboutButton = el('button', { type: 'button', 'aria-pressed': 'false' }, 'Wie das geht');
+
+  const tools = el('div', { class: 'hud', id: 'tools' });
+  tools.append(openButton, resetButton, statsButton, aboutButton, fileInput);
+
+  const title = el('h2');
+  const text = el('p');
+  const fill = el('i');
+  const bar = el('div', { class: 'bar' }, fill);
+  const card = el('div', { class: 'card panel', 'data-kind': 'laden' }, title, text, bar);
+  const status = el('div', {
+    class: 'hud',
+    id: 'status',
+    role: 'status',
+    'aria-live': 'polite',
+  });
+  status.append(card);
+
+  const readout = el('dl', { class: 'readout panel' });
+  const stats = el('div', { class: 'hud', id: 'stats' });
+  stats.append(readout);
+
+  const about = el('aside', { class: 'panel', id: 'about', hidden: '' });
+  about.innerHTML = ABOUT_HTML;
+
+  const drop = el(
+    'div',
+    { id: 'drop', hidden: '' },
+    el(
+      'div',
+      {},
+      'Datei hier ablegen',
+      el('small', {}, '.ply oder .splat · verlässt dieses Gerät nicht'),
+    ),
+  );
+
+  const brand = el('div', { class: 'hud', id: 'brand' });
+  brand.append(brandLine);
+  root.append(brand, tools, status, stats, about, drop);
+
+  statsButton.addEventListener('click', () => {
+    const shown = statsButton.getAttribute('aria-pressed') === 'true';
+    statsButton.setAttribute('aria-pressed', String(!shown));
+    stats.hidden = shown;
+  });
+
+  aboutButton.addEventListener('click', () => {
+    const shown = aboutButton.getAttribute('aria-pressed') === 'true';
+    aboutButton.setAttribute('aria-pressed', String(!shown));
+    about.hidden = shown;
+  });
+
+  openButton.addEventListener('click', () => fileInput.click());
+
   return {
     set(state: ShellState): void {
-      element.textContent = describeState(state);
-      element.dataset.kind = state.kind;
+      const { titel, text: body } = describeState(state);
+      card.dataset.kind = state.kind;
+      title.textContent = titel;
+      text.textContent = body;
+      bar.hidden = state.kind !== 'laden';
+      if (state.kind === 'laden') fill.style.width = `${Math.round(state.anteil * 100)}%`;
+    },
+
+    setStats(next: RenderStats): void {
+      if (stats.hidden) return;
+      const rows = formatStats(next);
+      if (readout.children.length !== rows.length * 2) {
+        readout.replaceChildren(...rows.flatMap(([k]) => [el('dt', {}, k), el('dd', {}, '')]));
+      }
+      rows.forEach(([, value], i) => {
+        const dd = readout.children[i * 2 + 1];
+        if (dd.textContent !== value) dd.textContent = value;
+      });
+    },
+
+    setDropActive(active: boolean): void {
+      drop.hidden = !active;
+    },
+
+    onResetView(handler: () => void): void {
+      resetButton.addEventListener('click', handler);
+    },
+
+    onOpenFile(handler: (file: File) => void): void {
+      fileInput.addEventListener('change', () => {
+        const file = fileInput.files?.[0];
+        if (file) handler(file);
+        fileInput.value = '';
+      });
     },
   };
 }

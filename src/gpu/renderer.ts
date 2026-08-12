@@ -1,25 +1,45 @@
 import type { GpuContext } from './device';
 import type { SplatScene } from '../scene/types';
-import { type CameraState, viewProjection } from '../camera/camera';
-import pointsWGSL from './shaders/points.wgsl?raw';
+import { type CameraState, viewProjection, viewMatrix } from '../camera/camera';
+import { createSorter, type Sorter } from '../scene/sorter';
+import { createGovernor, type Governor } from './governor';
+import splatsWGSL from './shaders/splats.wgsl?raw';
+
+export interface RenderStats {
+  /** Gemittelte Bildrate. */
+  fps: number;
+  /** Gemittelte Bildzeit in Millisekunden. */
+  frameMs: number;
+  /** Aktuelle Auflösungsskalierung, 0,5 … 1. */
+  scale: number;
+  /** Tatsächliche Größe des gezeichneten Bildes in Bildpunkten. */
+  width: number;
+  height: number;
+  /** Anzahl der Splats in der Szene. */
+  splats: number;
+}
 
 export interface Renderer {
-  render(camera: CameraState): void;
-  resize(width: number, height: number): void;
+  render(camera: CameraState, frameMs: number): void;
+  /** Maße in CSS-Punkten; die tatsächliche Bildgröße bestimmt der Regler. */
+  resize(cssWidth: number, cssHeight: number, devicePixelRatio: number): void;
+  readonly stats: RenderStats;
   destroy(): void;
 }
 
-/** mat4x4f (16) + vec2f (2) + f32 + Fuellwert = 20 Gleitkommazahlen. */
-const UNIFORM_FLOATS = 20;
+/** mat4 + mat4 + vec2 + vec2 + f32 + 3 Füllwerte = 40 Gleitkommazahlen (160 Byte). */
+const UNIFORM_FLOATS = 40;
+
+const CLEAR = { r: 0.043, g: 0.051, b: 0.071, a: 1 } as const;
 
 function storageBuffer(
   device: GPUDevice,
-  data: Float32Array<ArrayBuffer>,
+  data: Float32Array<ArrayBuffer> | Uint32Array<ArrayBuffer>,
   label: string,
 ): GPUBuffer {
   const buffer = device.createBuffer({
     label,
-    size: data.byteLength,
+    size: Math.max(4, data.byteLength),
     usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
   });
   device.queue.writeBuffer(buffer, 0, data);
@@ -27,7 +47,7 @@ function storageBuffer(
 }
 
 export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
-  const { device, context, format } = gpu;
+  const { device, context, format, canvas } = gpu;
 
   const uniformData = new Float32Array(UNIFORM_FLOATS);
   const uniformBuffer = device.createBuffer({
@@ -35,63 +55,112 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
     size: uniformData.byteLength,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
-  const positionBuffer = storageBuffer(device, scene.positions, 'positionen');
-  const colorBuffer = storageBuffer(device, scene.colors, 'farben');
 
-  const module = device.createShaderModule({ label: 'punkte', code: pointsWGSL });
+  // Anfangsreihenfolge: wie in der Datei. Wird ab dem ersten fertigen
+  // Sortierlauf ersetzt.
+  const initialOrder: Uint32Array<ArrayBuffer> = new Uint32Array(scene.count);
+  for (let i = 0; i < scene.count; i++) initialOrder[i] = i;
+
+  const buffers = {
+    positions: storageBuffer(device, scene.positions, 'positionen'),
+    scales: storageBuffer(device, scene.scales, 'skalierungen'),
+    rotations: storageBuffer(device, scene.rotations, 'drehungen'),
+    opacities: storageBuffer(device, scene.opacities, 'deckkraft'),
+    colors: storageBuffer(device, scene.colors, 'farben'),
+    order: storageBuffer(device, initialOrder, 'reihenfolge'),
+  };
+
+  const module = device.createShaderModule({ label: 'splats', code: splatsWGSL });
   const pipeline = device.createRenderPipeline({
-    label: 'punkte',
+    label: 'splats',
     layout: 'auto',
     vertex: { module, entryPoint: 'vs' },
-    fragment: { module, entryPoint: 'fs', targets: [{ format }] },
-    primitive: { topology: 'triangle-strip' },
-    // Punkte sind undurchsichtig, deshalb entscheidet hier die Tiefe, was
-    // vorne liegt — nicht die Zeichenreihenfolge. In Plan B uebernimmt der
-    // Sortierer diese Aufgabe, weil Splats durchsichtig sind.
-    depthStencil: {
-      format: 'depth24plus',
-      depthWriteEnabled: true,
-      depthCompare: 'less',
+    fragment: {
+      module,
+      entryPoint: 'fs',
+      targets: [
+        {
+          format,
+          // Vormultipliziertes „over". Die Reihenfolge liefert der Sortierer;
+          // ein Tiefentest wäre hier falsch, weil Splats durchsichtig sind.
+          blend: {
+            color: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+            alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha', operation: 'add' },
+          },
+        },
+      ],
     },
+    primitive: { topology: 'triangle-strip' },
   });
 
   const bindGroup = device.createBindGroup({
     layout: pipeline.getBindGroupLayout(0),
     entries: [
       { binding: 0, resource: { buffer: uniformBuffer } },
-      { binding: 1, resource: { buffer: positionBuffer } },
-      { binding: 2, resource: { buffer: colorBuffer } },
+      { binding: 1, resource: { buffer: buffers.positions } },
+      { binding: 2, resource: { buffer: buffers.scales } },
+      { binding: 3, resource: { buffer: buffers.rotations } },
+      { binding: 4, resource: { buffer: buffers.opacities } },
+      { binding: 5, resource: { buffer: buffers.colors } },
+      { binding: 6, resource: { buffer: buffers.order } },
     ],
   });
 
-  let width = Math.max(1, gpu.canvas.width);
-  let height = Math.max(1, gpu.canvas.height);
-  let depthTexture: GPUTexture | null = null;
+  const sorter: Sorter = createSorter(scene.positions, scene.count);
+  const governor: Governor = createGovernor();
 
-  function depthView(): GPUTextureView {
-    if (!depthTexture || depthTexture.width !== width || depthTexture.height !== height) {
-      depthTexture?.destroy();
-      depthTexture = device.createTexture({
-        label: 'tiefe',
-        size: { width, height },
-        format: 'depth24plus',
-        usage: GPUTextureUsage.RENDER_ATTACHMENT,
-      });
-    }
-    return depthTexture.createView();
+  let cssWidth = Math.max(1, canvas.clientWidth || canvas.width);
+  let cssHeight = Math.max(1, canvas.clientHeight || canvas.height);
+  let dpr = 1;
+  let width = canvas.width;
+  let height = canvas.height;
+  let destroyed = false;
+
+  function applySize(): void {
+    const target = Math.min(dpr, 2) * governor.scale;
+    const w = Math.max(1, Math.round(cssWidth * target));
+    const h = Math.max(1, Math.round(cssHeight * target));
+    if (w === width && h === height) return;
+    width = w;
+    height = h;
+    canvas.width = w;
+    canvas.height = h;
   }
 
   return {
-    resize(w: number, h: number): void {
-      width = Math.max(1, w);
-      height = Math.max(1, h);
+    resize(nextCssWidth: number, nextCssHeight: number, devicePixelRatio: number): void {
+      cssWidth = Math.max(1, nextCssWidth);
+      cssHeight = Math.max(1, nextCssHeight);
+      dpr = devicePixelRatio;
+      applySize();
     },
 
-    render(camera: CameraState): void {
-      uniformData.set(viewProjection(camera, width / height), 0);
-      uniformData[16] = width;
-      uniformData[17] = height;
-      uniformData[18] = 3; // Punktgroesse in Bildpunkten
+    render(camera: CameraState, frameMs: number): void {
+      if (destroyed) return;
+
+      governor.sample(frameMs);
+      applySize();
+
+      const view = viewMatrix(camera);
+      sorter.request(view);
+
+      const fresh = sorter.take();
+      if (fresh) {
+        device.queue.writeBuffer(buffers.order, 0, fresh);
+        sorter.recycle(fresh);
+      }
+
+      // Brennweite in Bildpunkten. Bildpunkte sind quadratisch, deshalb
+      // ist fx gleich fy.
+      const focal = height / 2 / Math.tan(camera.fovY / 2);
+
+      uniformData.set(view, 0);
+      uniformData.set(viewProjection(camera, width / height), 16);
+      uniformData[32] = focal;
+      uniformData[33] = focal;
+      uniformData[34] = width;
+      uniformData[35] = height;
+      uniformData[36] = 1;
       device.queue.writeBuffer(uniformBuffer, 0, uniformData);
 
       const encoder = device.createCommandEncoder();
@@ -99,17 +168,11 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
         colorAttachments: [
           {
             view: context.getCurrentTexture().createView(),
-            clearValue: { r: 0.051, g: 0.063, b: 0.09, a: 1 },
+            clearValue: CLEAR,
             loadOp: 'clear',
             storeOp: 'store',
           },
         ],
-        depthStencilAttachment: {
-          view: depthView(),
-          depthClearValue: 1,
-          depthLoadOp: 'clear',
-          depthStoreOp: 'store',
-        },
       });
       pass.setPipeline(pipeline);
       pass.setBindGroup(0, bindGroup);
@@ -118,12 +181,22 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
       device.queue.submit([encoder.finish()]);
     },
 
+    get stats(): RenderStats {
+      return {
+        fps: governor.fps,
+        frameMs: governor.frameMs,
+        scale: governor.scale,
+        width,
+        height,
+        splats: scene.count,
+      };
+    },
+
     destroy(): void {
+      destroyed = true;
+      sorter.dispose();
+      for (const buffer of Object.values(buffers)) buffer.destroy();
       uniformBuffer.destroy();
-      positionBuffer.destroy();
-      colorBuffer.destroy();
-      depthTexture?.destroy();
-      depthTexture = null;
     },
   };
 }

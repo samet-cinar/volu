@@ -1,4 +1,11 @@
 import type { SplatScene } from './types';
+import {
+  MAX_FILE_BYTES,
+  MAX_HEADER_BYTES,
+  MAX_PROPERTIES,
+  MAX_RAW_SCALE,
+  MAX_SPLATS,
+} from './limits';
 
 export class PlyFormatError extends Error {
   constructor(message: string) {
@@ -7,7 +14,7 @@ export class PlyFormatError extends Error {
   }
 }
 
-/** Nullter Kugelflaechenkoeffizient — rechnet f_dc in eine Farbe um. */
+/** Nullter Kugelflächenkoeffizient — rechnet f_dc in eine Farbe um. */
 const SH_C0 = 0.28209479177387814;
 const HEADER_END = 'end_header\n';
 
@@ -19,26 +26,40 @@ interface Header {
 
 function readHeader(buffer: ArrayBuffer): Header {
   const probe = new TextDecoder('ascii').decode(
-    new Uint8Array(buffer, 0, Math.min(buffer.byteLength, 65536)),
+    new Uint8Array(buffer, 0, Math.min(buffer.byteLength, MAX_HEADER_BYTES)),
   );
 
   if (!probe.startsWith('ply')) {
-    throw new PlyFormatError('Das ist keine .ply-Datei — der Kopf fehlt.');
+    throw new PlyFormatError('Das ist keine .ply-Datei — die Kennung am Anfang fehlt.');
   }
 
   const end = probe.indexOf(HEADER_END);
   if (end < 0) {
-    throw new PlyFormatError('Der Dateikopf ist unvollständig (kein end_header gefunden).');
+    throw new PlyFormatError(
+      `Der Dateikopf ist unvollständig oder unsinnig lang (kein end_header in den ersten ${MAX_HEADER_BYTES / 1024} kB).`,
+    );
   }
 
   const text = probe.slice(0, end);
   if (!text.includes('binary_little_endian')) {
-    throw new PlyFormatError('Nur binary_little_endian wird unterstützt.');
+    throw new PlyFormatError(
+      'Diese Datei ist nicht binary_little_endian. Textbasierte .ply-Dateien werden nicht unterstützt.',
+    );
   }
 
   const countMatch = /element vertex (\d+)/.exec(text);
   if (!countMatch) {
-    throw new PlyFormatError('Im Kopf steht keine Splat-Anzahl (element vertex).');
+    throw new PlyFormatError('Im Dateikopf steht keine Splat-Anzahl (element vertex).');
+  }
+
+  const count = Number(countMatch[1]);
+  if (!Number.isSafeInteger(count) || count < 0) {
+    throw new PlyFormatError(`Die angegebene Splat-Anzahl ist keine gültige Zahl: ${countMatch[1]}`);
+  }
+  if (count > MAX_SPLATS) {
+    throw new PlyFormatError(
+      `Die Datei gibt ${count.toLocaleString('de-DE')} Splats an. Die Obergrenze liegt bei ${MAX_SPLATS.toLocaleString('de-DE')}.`,
+    );
   }
 
   const props: string[] = [];
@@ -47,32 +68,51 @@ function readHeader(buffer: ArrayBuffer): Header {
     if (!m) continue;
     if (m[1] !== 'float' && m[1] !== 'float32') {
       throw new PlyFormatError(
-        `Eigenschaft "${m[2]}" ist vom Typ ${m[1]}; nur float wird unterstützt.`,
+        `Die Eigenschaft "${m[2]}" ist vom Typ ${m[1]}; unterstützt wird nur float.`,
       );
+    }
+    if (props.length >= MAX_PROPERTIES) {
+      throw new PlyFormatError(`Der Dateikopf nennt mehr als ${MAX_PROPERTIES} Eigenschaften.`);
     }
     props.push(m[2]);
   }
 
-  return { count: Number(countMatch[1]), props, dataOffset: end + HEADER_END.length };
+  if (props.length === 0) {
+    throw new PlyFormatError('Der Dateikopf nennt keine einzige Eigenschaft.');
+  }
+
+  return { count, props, dataOffset: end + HEADER_END.length };
 }
 
 function requireIndex(props: string[], name: string): number {
   const i = props.indexOf(name);
-  if (i < 0) throw new PlyFormatError(`Der Datei fehlt die Eigenschaft "${name}".`);
+  if (i < 0) {
+    throw new PlyFormatError(
+      `Der Datei fehlt die Eigenschaft "${name}". Das sieht nicht nach einer 3D-Gauss-Splat-Datei aus.`,
+    );
+  }
   return i;
 }
 
 const sigmoid = (x: number): number => 1 / (1 + Math.exp(-x));
 const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
+/** Nicht darstellbare Zahlen aus der Datei dürfen nicht in die Szene gelangen. */
+const finite = (x: number, fallback = 0): number => (Number.isFinite(x) ? x : fallback);
 
 export function parsePly(buffer: ArrayBuffer): SplatScene {
+  if (buffer.byteLength > MAX_FILE_BYTES) {
+    throw new PlyFormatError(
+      `Die Datei ist ${Math.round(buffer.byteLength / 1024 / 1024)} MB groß. Die Obergrenze liegt bei ${MAX_FILE_BYTES / 1024 / 1024 / 1024} GB.`,
+    );
+  }
+
   const { count, props, dataOffset } = readHeader(buffer);
   const stride = props.length;
 
   const expected = dataOffset + count * stride * 4;
   if (buffer.byteLength < expected) {
     throw new PlyFormatError(
-      `Die Datei ist zu kurz: erwartet ${expected} Byte, vorhanden ${buffer.byteLength}.`,
+      `Die Datei ist zu kurz: erwartet ${expected.toLocaleString('de-DE')} Byte, vorhanden ${buffer.byteLength.toLocaleString('de-DE')}. Vermutlich ist der Download abgebrochen.`,
     );
   }
 
@@ -108,27 +148,34 @@ export function parsePly(buffer: ArrayBuffer): SplatScene {
     const base = i * stride * 4;
     const at = (slot: number): number => raw.getFloat32(base + slot * 4, true);
 
-    positions[i * 3] = at(ix);
-    positions[i * 3 + 1] = at(iy);
-    positions[i * 3 + 2] = at(iz);
+    positions[i * 3] = finite(at(ix));
+    positions[i * 3 + 1] = finite(at(iy));
+    positions[i * 3 + 2] = finite(at(iz));
 
     for (let k = 0; k < 3; k++) {
-      colors[i * 3 + k] = clamp01(0.5 + SH_C0 * at(ic[k]));
-      scales[i * 3 + k] = Math.exp(at(is[k]));
+      colors[i * 3 + k] = clamp01(0.5 + SH_C0 * finite(at(ic[k])));
+      // Vor dem Exponenten begrenzen: exp(710) ist unendlich, und ein
+      // einzelner solcher Splat würde die ganze Bildfläche überdecken.
+      const rawScale = Math.min(MAX_RAW_SCALE, finite(at(is[k]), -6));
+      scales[i * 3 + k] = Math.exp(rawScale);
     }
 
-    opacities[i] = sigmoid(at(io));
+    opacities[i] = clamp01(sigmoid(finite(at(io))));
 
     // Die Datei liefert (w, x, y, z) — wir legen (x, y, z, w) ab.
-    const w = at(ir[0]);
-    const x = at(ir[1]);
-    const y = at(ir[2]);
-    const z = at(ir[3]);
-    const len = Math.hypot(x, y, z, w) || 1;
-    rotations[i * 4] = x / len;
-    rotations[i * 4 + 1] = y / len;
-    rotations[i * 4 + 2] = z / len;
-    rotations[i * 4 + 3] = w / len;
+    const w = finite(at(ir[0]), 1);
+    const x = finite(at(ir[1]));
+    const y = finite(at(ir[2]));
+    const z = finite(at(ir[3]));
+    const len = Math.hypot(x, y, z, w);
+    if (len > 0 && Number.isFinite(len)) {
+      rotations[i * 4] = x / len;
+      rotations[i * 4 + 1] = y / len;
+      rotations[i * 4 + 2] = z / len;
+      rotations[i * 4 + 3] = w / len;
+    } else {
+      rotations[i * 4 + 3] = 1; // Einheitsdrehung als Rückfall
+    }
   }
 
   return { count, positions, scales, rotations, opacities, colors };

@@ -2,9 +2,10 @@
  * Erzeugt eine Demo-Szene als echte 3DGS-.ply-Datei.
  *
  * Zweck: etwas Erkennbares zum Hinschauen, solange keine echte Aufnahme
- * vorliegt. Die Datei ist formal vollstaendig (Skalierung, Deckkraft,
- * Drehung sind gueltig), damit sie in Plan B unveraendert weiterverwendet
- * werden kann.
+ * vorliegt. Die Datei ist formal vollständig (Skalierung, Deckkraft,
+ * Drehung sind gültig) und nutzt bewusst **flache, gerichtete** Splats —
+ * genau so sieht eine echte Rekonstruktion aus, und nur so lässt sich
+ * prüfen, ob die Kovarianz-Projektion im Shader stimmt.
  *
  * Aufruf: node tools/make-demo-scene.mjs
  */
@@ -13,72 +14,79 @@ import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const SH_C0 = 0.28209479177387814;
-/** Farbe 0…1 in den Rohwert der Datei zurueckrechnen. */
 const toFdc = (c) => (c - 0.5) / SH_C0;
-/** Deckkraft 0…1 in den Rohwert zurueckrechnen (Umkehrung der Sigmoidfunktion). */
 const toRawOpacity = (a) => Math.log(a / (1 - a));
-/** Groesse in den Rohwert zurueckrechnen (Umkehrung des Exponenten). */
 const toRawScale = (s) => Math.log(s);
-
-const RAW_OPACITY = toRawOpacity(0.9);
-const RAW_SCALE = toRawScale(0.012);
 
 const splats = [];
 
-function push(x, y, z, r, g, b) {
+/**
+ * @param p  Position [x, y, z]
+ * @param c  Farbe [r, g, b] in 0…1
+ * @param s  Ausdehnung je Achse in Welteinheiten (vor der Drehung)
+ * @param q  Drehung als (w, x, y, z)
+ * @param a  Deckkraft 0…1
+ */
+function push(p, c, s, q = [1, 0, 0, 0], a = 0.92) {
   splats.push([
-    x, y, z,
-    toFdc(r), toFdc(g), toFdc(b),
-    RAW_OPACITY,
-    RAW_SCALE, RAW_SCALE, RAW_SCALE,
-    1, 0, 0, 0,
+    p[0], p[1], p[2],
+    toFdc(c[0]), toFdc(c[1]), toFdc(c[2]),
+    toRawOpacity(a),
+    toRawScale(s[0]), toRawScale(s[1]), toRawScale(s[2]),
+    q[0], q[1], q[2], q[3],
   ]);
 }
 
-/** Leichtes Rauschen, damit die Flaechen nicht wie ein Gitter wirken. */
 const jitter = (amount) => (Math.random() - 0.5) * amount;
 
-// Torus in der Mitte, in unserer Akzentfarbe.
+// ---- Torus in der Mitte, in der Marken-Akzentfarbe -------------------------
 //
-// Absichtlich ZUERST geschrieben, obwohl er vorne liegt: dadurch ist die
-// Datei ein Pruefstein fuer den Tiefentest. Ohne Tiefentest wuerden die
-// spaeter gezeichneten Waende ihn uebermalen. Bleibt er sichtbar, arbeitet
-// die Tiefe und nicht die Zeichenreihenfolge.
+// Absichtlich ZUERST geschrieben, obwohl er vorne liegt: dadurch ist die Datei
+// ein Prüfstein für die Sortierung. Ohne sie würden die später geschriebenen
+// Wände ihn übermalen.
 const R = 1.15;
-const r = 0.38;
-for (let i = 0; i < 55000; i++) {
+const r = 0.4;
+for (let i = 0; i < 90000; i++) {
   const u = Math.random() * Math.PI * 2;
   const v = Math.random() * Math.PI * 2;
-  const x = (R + r * Math.cos(v)) * Math.cos(u);
-  const z = (R + r * Math.cos(v)) * Math.sin(u);
+  const cv = Math.cos(v);
+  const x = (R + r * cv) * Math.cos(u);
+  const z = (R + r * cv) * Math.sin(u);
   const y = r * Math.sin(v);
-  // Leichter Farbverlauf ueber den Ring herum, damit Tiefe erkennbar wird.
-  const t = 0.5 + 0.5 * Math.cos(v);
-  push(x, y, z, 0.95, 0.42 + 0.22 * t, 0.10 + 0.14 * t);
+
+  // Ein flacher Splat, der in der Oberfläche liegt: klein entlang der
+  // Normalen, breiter in der Fläche. Die Drehung um die Hochachse folgt
+  // dem Ring, das genügt für den Eindruck.
+  const half = u / 2;
+  const q = [Math.cos(half), 0, Math.sin(half), 0];
+  const shade = 0.55 + 0.45 * cv;
+  push([x, y, z], [0.96, 0.40 + 0.26 * shade, 0.08 + 0.18 * shade], [0.055, 0.02, 0.055], q);
 }
 
-// Boden
+// ---- Boden ----------------------------------------------------------------
+for (let i = 0; i < 70000; i++) {
+  const x = (Math.random() - 0.5) * 6.4;
+  const z = (Math.random() - 0.5) * 6.4;
+  // Sanfte Aufhellung zur Mitte hin, damit die Fläche nicht tot wirkt.
+  const glow = Math.max(0, 1 - Math.hypot(x, z) / 4);
+  const shade = 0.26 + 0.12 * glow + Math.random() * 0.03;
+  push([x, -1.5 + jitter(0.006), z], [shade, shade * 0.98, shade * 0.93], [0.06, 0.004, 0.06]);
+}
+
+// ---- Rückwand -------------------------------------------------------------
 for (let i = 0; i < 45000; i++) {
-  const x = (Math.random() - 0.5) * 6;
-  const z = (Math.random() - 0.5) * 6;
-  const shade = 0.30 + 0.06 * Math.random();
-  push(x, -1.5 + jitter(0.01), z, shade, shade * 0.98, shade * 0.94);
+  const x = (Math.random() - 0.5) * 6.4;
+  const y = -1.5 + Math.random() * 3;
+  const shade = 0.2 + 0.04 * Math.random();
+  push([x, y, -3.2 + jitter(0.006)], [shade * 0.92, shade * 0.96, shade * 1.18], [0.06, 0.06, 0.004]);
 }
 
-// Rueckwand
-for (let i = 0; i < 30000; i++) {
-  const x = (Math.random() - 0.5) * 6;
+// ---- Linke Wand -----------------------------------------------------------
+for (let i = 0; i < 45000; i++) {
+  const z = (Math.random() - 0.5) * 6.4;
   const y = -1.5 + Math.random() * 3;
-  const shade = 0.22 + 0.05 * Math.random();
-  push(x, y, -3 + jitter(0.01), shade * 0.9, shade * 0.95, shade * 1.15);
-}
-
-// Linke Wand
-for (let i = 0; i < 30000; i++) {
-  const z = (Math.random() - 0.5) * 6;
-  const y = -1.5 + Math.random() * 3;
-  const shade = 0.18 + 0.05 * Math.random();
-  push(-3 + jitter(0.01), y, z, shade * 0.9, shade * 0.95, shade * 1.15);
+  const shade = 0.16 + 0.04 * Math.random();
+  push([-3.2 + jitter(0.006), y, z], [shade * 0.92, shade * 0.96, shade * 1.18], [0.004, 0.06, 0.06]);
 }
 
 const props = [
@@ -90,10 +98,11 @@ const props = [
 ];
 
 const header =
-  `ply\nformat binary_little_endian 1.0\ncomment SPLAT Demo-Szene, erzeugt von tools/make-demo-scene.mjs\n` +
+  'ply\nformat binary_little_endian 1.0\n' +
+  'comment VOLU Demo-Szene, erzeugt von tools/make-demo-scene.mjs\n' +
   `element vertex ${splats.length}\n` +
   props.map((p) => `property float ${p}\n`).join('') +
-  `end_header\n`;
+  'end_header\n';
 
 const body = new Float32Array(splats.flat());
 const target = fileURLToPath(new URL('../public/scene.ply', import.meta.url));
