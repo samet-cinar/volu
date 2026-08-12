@@ -58,6 +58,14 @@ export async function initGpu(
   });
 
   const format = gpu.getPreferredCanvasFormat();
-  context.configure({ device, format, alphaMode: 'opaque' });
+  context.configure({
+    device,
+    format,
+    alphaMode: 'opaque',
+    // COPY_SRC erlaubt, das fertige Bild zurückzulesen. Das braucht die
+    // Gleichheitsprüfung gegen den Referenz-Renderer — und später die
+    // Funktion „Bild speichern".
+    usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+  });
   return { device, context, format, canvas };
 }

@@ -68,6 +68,7 @@ wird im Tab gelesen und verlässt das Gerät nicht. Über das Format entscheidet
 | `npm run build`          | Typprüfung und Auslieferungsstand nach `dist/`                     |
 | `npm run check:security` | prüft `dist/` gegen das eigene Sicherheitsversprechen              |
 | `npm run scene:demo`     | Demo-Szene neu erzeugen (schreibt `.ply` **und** `.splat`)         |
+| `/pruefung/gpu.html`     | im Entwicklungsserver: Shader gegen Referenz-Renderer messen       |
 
 ## Steuerung
 

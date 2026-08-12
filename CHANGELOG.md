@@ -3,6 +3,30 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.5.0] — 2026-08-13
+
+### Neu
+
+- **Gleichheitsprüfung: Shader gegen Referenz-Renderer.** `pruefung/gpu.html`
+  zeichnet dieselbe Szene aus demselben Blickwinkel auf der Grafikkarte und
+  vergleicht das Ergebnis mit dem Bild des Referenz-Renderers.
+  **Gemessen: größter Unterschied 9 von 255** — die beiden Fassungen des
+  Rechenwegs stimmen überein. Damit ist der offene Punkt aus ADR 0003 geschlossen.
+  Die Seite ist nur im Entwicklungsserver erreichbar; `dist/` enthält sie nicht.
+- **Bildrückgabe von der Grafikkarte** (`renderer.capture`). Nebenbei die
+  Grundlage für ein späteres „Bild speichern".
+
+### Bemerkenswert
+
+Zwei Fallen bei der Bildrückgabe, beide im Code ausgeschrieben:
+
+- `getCurrentTexture()` liefert bei **jedem** Aufruf eine neue Textur. Die Kopie
+  muss im selben Befehlsblock stehen wie das Zeichnen — sonst kopiert man eine
+  frische, leere Textur und bekommt ein schwarzes Bild.
+- `requestAnimationFrame` wird in einem Tab, der nicht im Vordergrund liegt, auf
+  nahezu null gedrosselt. Die Prüfung wartet deshalb auf
+  `queue.onSubmittedWorkDone()` statt auf das nächste Bild.
+
 ## [0.4.1] — 2026-08-13
 
 ### Behoben

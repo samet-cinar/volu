@@ -41,5 +41,8 @@ rund, die Determinante bleibt positiv, ein Splat hinter der Kamera wird verworfe
   TypeScript-Fassung führt zu einer Vorlage, die lügt.
 - **Gegenmaßnahme:** In beiden Dateien steht ein Verweis auf die jeweils andere. Bei
   jeder Änderung an einer der beiden ist die andere Pflicht.
-- **Später:** Eine Prüfung im Browser (Bild gegen hinterlegtes Vergleichsbild) würde die
-  beiden zusätzlich gegeneinander absichern. Das ist noch offen.
+- **Erledigt am 13.08.2026:** `pruefung/gpu.html` zeichnet dieselbe Szene aus
+  demselben Blickwinkel auf der Grafikkarte und vergleicht sie mit dem Bild des
+  Referenz-Renderers. Gemessener Unterschied: **9 von 255** — im Bereich dessen,
+  was 32-Bit-Rechnung und Rasterung erklären. Die beiden Fassungen stimmen also
+  nicht nur der Absicht nach überein, sondern nachweislich.

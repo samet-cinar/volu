@@ -5,6 +5,8 @@ import { createSorter, type Sorter } from '../scene/sorter';
 import { createGovernor, type Governor } from './governor';
 import splatsWGSL from './shaders/splats.wgsl?raw';
 import { UNIFORM_FLOATS } from './uniformLayout';
+import { erzeugeRueckgabe, haengeKopieAn, leseRueckgabe } from './capture';
+import type { Bild } from '../render/reference';
 
 export interface RenderStats {
   /** Gemittelte Bildrate. */
@@ -24,6 +26,11 @@ export interface RenderStats {
 
 export interface Renderer {
   render(camera: CameraState, frameMs: number): void;
+  /**
+   * Zeichnet ein Bild und gibt es zurück. Die Kopie hängt am selben
+   * Befehlsblock wie das Zeichnen — anders ginge es nicht, siehe `capture.ts`.
+   */
+  capture(camera: CameraState): Promise<Bild>;
   /** Maße in CSS-Punkten; die tatsächliche Bildgröße bestimmt der Regler. */
   resize(cssWidth: number, cssHeight: number, devicePixelRatio: number): void;
   readonly stats: RenderStats;
@@ -139,6 +146,68 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
     canvas.height = h;
   }
 
+  /**
+   * Ein Bild zeichnen. `nachher` kann an denselben Befehlsblock noch etwas
+   * anhängen, bevor er abgeschickt wird — genau das braucht die Bildrückgabe.
+   */
+  function zeichne(
+    camera: CameraState,
+    frameMs: number,
+    nachher?: (encoder: GPUCommandEncoder, texture: GPUTexture) => void,
+  ): void {
+    if (destroyed) return;
+
+    governor.sample(frameMs);
+    applySize();
+
+    const view = viewMatrix(camera);
+    sorter.request(view);
+
+    const fresh = sorter.take();
+    if (fresh) {
+      device.queue.writeBuffer(buffers.order, 0, fresh);
+      sorter.recycle(fresh);
+    }
+
+    // Brennweite in Bildpunkten. Bildpunkte sind quadratisch, deshalb
+    // ist fx gleich fy.
+    const focal = height / 2 / Math.tan(camera.fovY / 2);
+
+    uniformData.set(view, 0);
+    uniformData.set(viewProjection(camera, width / height), 16);
+    uniformData[32] = focal;
+    uniformData[33] = focal;
+    uniformData[34] = width;
+    uniformData[35] = height;
+    const eye = eyeOf(camera);
+    uniformData[36] = eye[0];
+    uniformData[37] = eye[1];
+    uniformData[38] = eye[2];
+    uniformData[39] = 1; // splatScale
+    uniformInts[40] = scene.shDegree;
+    device.queue.writeBuffer(uniformBuffer, 0, uniformBytes);
+
+    const texture = context.getCurrentTexture();
+    const encoder = device.createCommandEncoder();
+    const pass = encoder.beginRenderPass({
+      colorAttachments: [
+        {
+          view: texture.createView(),
+          clearValue: CLEAR,
+          loadOp: 'clear',
+          storeOp: 'store',
+        },
+      ],
+    });
+    pass.setPipeline(pipeline);
+    pass.setBindGroup(0, bindGroup);
+    pass.draw(4, scene.count);
+    pass.end();
+
+    nachher?.(encoder, texture);
+    device.queue.submit([encoder.finish()]);
+  }
+
   return {
     resize(nextCssWidth: number, nextCssHeight: number, devicePixelRatio: number): void {
       cssWidth = Math.max(1, nextCssWidth);
@@ -148,54 +217,16 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
     },
 
     render(camera: CameraState, frameMs: number): void {
-      if (destroyed) return;
+      zeichne(camera, frameMs);
+    },
 
-      governor.sample(frameMs);
-      applySize();
-
-      const view = viewMatrix(camera);
-      sorter.request(view);
-
-      const fresh = sorter.take();
-      if (fresh) {
-        device.queue.writeBuffer(buffers.order, 0, fresh);
-        sorter.recycle(fresh);
-      }
-
-      // Brennweite in Bildpunkten. Bildpunkte sind quadratisch, deshalb
-      // ist fx gleich fy.
-      const focal = height / 2 / Math.tan(camera.fovY / 2);
-
-      uniformData.set(view, 0);
-      uniformData.set(viewProjection(camera, width / height), 16);
-      uniformData[32] = focal;
-      uniformData[33] = focal;
-      uniformData[34] = width;
-      uniformData[35] = height;
-      const eye = eyeOf(camera);
-      uniformData[36] = eye[0];
-      uniformData[37] = eye[1];
-      uniformData[38] = eye[2];
-      uniformData[39] = 1; // splatScale
-      uniformInts[40] = scene.shDegree;
-      device.queue.writeBuffer(uniformBuffer, 0, uniformBytes);
-
-      const encoder = device.createCommandEncoder();
-      const pass = encoder.beginRenderPass({
-        colorAttachments: [
-          {
-            view: context.getCurrentTexture().createView(),
-            clearValue: CLEAR,
-            loadOp: 'clear',
-            storeOp: 'store',
-          },
-        ],
+    async capture(camera: CameraState): Promise<Bild> {
+      const ziel = erzeugeRueckgabe(device, width, height);
+      zeichne(camera, 16.7, (encoder, texture) => {
+        haengeKopieAn(encoder, texture, ziel, width, height);
       });
-      pass.setPipeline(pipeline);
-      pass.setBindGroup(0, bindGroup);
-      pass.draw(4, scene.count);
-      pass.end();
-      device.queue.submit([encoder.finish()]);
+      await device.queue.onSubmittedWorkDone();
+      return leseRueckgabe(ziel, format, width, height);
     },
 
     get stats(): RenderStats {
