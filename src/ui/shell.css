@@ -321,6 +321,12 @@ button[aria-pressed='true'] {
   font-weight: 600;
 }
 
+#about code {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--ink);
+}
+
 #about kbd {
   font-family: var(--font-mono);
   font-size: 0.76rem;

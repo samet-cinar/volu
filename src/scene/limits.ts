@@ -33,3 +33,14 @@ export const MAX_RAW_SCALE = 20;
 
 /** Obergrenze der tatsächlichen Ausdehnung eines Splats, in Welteinheiten. */
 export const MAX_SCALE = Math.exp(MAX_RAW_SCALE);
+
+/**
+ * Speicherbudget für die Kugelflächenfunktionen.
+ *
+ * Grad 3 belegt 15 Koeffizienten × 3 Kanäle × 4 Byte = 180 Byte je Splat.
+ * Bei zwei Millionen Splats sind das 360 MB — mehr, als viele Grafikkarten
+ * in einem einzelnen Block halten. Reicht es nicht, wird der Grad gesenkt
+ * statt den Ladevorgang scheitern zu lassen: eine Szene ohne Glanzlichter
+ * ist besser als gar keine.
+ */
+export const MAX_SH_BYTES = 192 * 1024 * 1024;

@@ -31,6 +31,8 @@ async function start(): Promise<void> {
     rotations: new Float32Array(0),
     opacities: new Float32Array(0),
     colors: new Float32Array(0),
+    shDegree: 0,
+    sh: new Float32Array(0),
   });
   let home: CameraState = camera;
   let sceneRadius = 1;

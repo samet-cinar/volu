@@ -13,6 +13,8 @@ function sceneFrom(points: number[][]): SplatScene {
     rotations: new Float32Array(count * 4),
     opacities: new Float32Array(count).fill(1),
     colors: new Float32Array(count * 3).fill(0.5),
+    shDegree: 0,
+    sh: new Float32Array(0),
   };
 }
 

@@ -37,6 +37,7 @@ export function formatStats(stats: RenderStats): [string, string][] {
     ['Auflösung', `${stats.width}×${stats.height}`],
     ['Güte', `${Math.round(stats.scale * 100)} %`],
     ['Splats', de(stats.splats)],
+    ['Glanz', stats.shDegree > 0 ? `SH Grad ${stats.shDegree}` : 'flach'],
     ['Serverlast', '0'],
   ];
 }
@@ -97,6 +98,13 @@ const ABOUT_HTML = `
     über WebGPU. Die Reihenfolge wird nebenher in einem zweiten Rechenweg sortiert, damit die
     Bildrate nie an der Sortierung hängt.
   </p>
+  <h3>Warum sich die Farbe beim Drehen ändert</h3>
+  <p>
+    Jeder Splat trägt neben seiner Grundfarbe <strong>Kugelflächenfunktionen</strong> —
+    Koeffizienten, aus denen sich für jede Blickrichtung eine eigene Farbe ergibt. Deshalb
+    wandern Glanzlichter mit, statt aufgemalt zu sein. Der Grad steht in den Messwerten;
+    das <code>.splat</code>-Format kennt sie nicht und bleibt deshalb flach.
+  </p>
   <h3>Was hier nicht passiert</h3>
   <p>
     Es wird nichts hochgeladen und nichts gemessen. Die Seite darf gar keine Verbindung nach
@@ -109,7 +117,7 @@ const ABOUT_HTML = `
     <dt><kbd>Umschalt</kbd> + Ziehen</dt><dd>verschieben</dd>
     <dt><kbd>Rad</kbd> · <kbd>+</kbd> <kbd>−</kbd></dt><dd>näher, weiter</dd>
     <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Pfeile</dt><dd>umkreisen</dd>
-    <dt><kbd>Datei ablegen</kbd></dt><dd>eigene .ply ansehen</dd>
+    <dt><kbd>Datei ablegen</kbd></dt><dd>eigene .ply oder .splat ansehen</dd>
   </dl>
 `;
 

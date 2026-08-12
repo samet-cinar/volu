@@ -4,8 +4,10 @@ import {
   MAX_HEADER_BYTES,
   MAX_PROPERTIES,
   MAX_RAW_SCALE,
+  MAX_SH_BYTES,
   MAX_SPLATS,
 } from './limits';
+import { degreeFromRestCount, restCoefficients } from '../math/sh';
 
 export class PlyFormatError extends Error {
   constructor(message: string) {
@@ -139,6 +141,26 @@ export function parsePly(buffer: ArrayBuffer): SplatScene {
     requireIndex(props, 'rot_3'),
   ];
 
+  // Kugelflächenfunktionen: die Datei nennt sie f_rest_0 … f_rest_N, geordnet
+  // nach Kanal (erst alle für Rot, dann Grün, dann Blau).
+  const restIndices: number[] = [];
+  for (let i = 0; ; i++) {
+    const at = props.indexOf(`f_rest_${i}`);
+    if (at < 0) break;
+    restIndices.push(at);
+  }
+
+  let shDegree = degreeFromRestCount(restIndices.length);
+  // Passt das nicht in den Speicher, wird der Grad gesenkt statt aufzugeben.
+  while (shDegree > 0 && count * restCoefficients(shDegree) * 3 * 4 > MAX_SH_BYTES) {
+    shDegree--;
+  }
+  const perChannel = restCoefficients(shDegree);
+  const shStride = perChannel * 3;
+  // Die Datei kann mehr Koeffizienten je Kanal enthalten, als wir nutzen.
+  const filePerChannel = restIndices.length / 3;
+  const sh = new Float32Array(count * shStride);
+
   const raw = new DataView(buffer, dataOffset);
   const positions = new Float32Array(count * 3);
   const scales = new Float32Array(count * 3);
@@ -178,7 +200,15 @@ export function parsePly(buffer: ArrayBuffer): SplatScene {
     } else {
       rotations[i * 4 + 3] = 1; // Einheitsdrehung als Rückfall
     }
+
+    // Umsortieren von [kanal][koeffizient] auf [koeffizient][kanal].
+    for (let k = 0; k < perChannel; k++) {
+      const ziel = i * shStride + k * 3;
+      for (let kanal = 0; kanal < 3; kanal++) {
+        sh[ziel + kanal] = finite(at(restIndices[kanal * filePerChannel + k]));
+      }
+    }
   }
 
-  return { count, positions, scales, rotations, opacities, colors };
+  return { count, positions, scales, rotations, opacities, colors, shDegree, sh };
 }

@@ -12,9 +12,10 @@ struct Camera {
   viewProj : mat4x4f,
   focal : vec2f,
   viewport : vec2f,
+  camPos : vec3f,
   splatScale : f32,
-  _pad0 : f32,
-  _pad1 : vec2f,
+  shDegree : u32,
+  _pad : vec3u,
 };
 
 @group(0) @binding(0) var<uniform> cam : Camera;
@@ -24,6 +25,86 @@ struct Camera {
 @group(0) @binding(4) var<storage, read> opacities : array<f32>;
 @group(0) @binding(5) var<storage, read> colors : array<f32>;
 @group(0) @binding(6) var<storage, read> order : array<u32>;
+@group(0) @binding(7) var<storage, read> sh : array<f32>;
+
+// Gewichte der Kugelflächenfunktionen. Gleiche Werte wie in src/math/sh.ts.
+const C1 : f32 = 0.4886025119029199;
+const C2_0 : f32 = 1.0925484305920792;
+const C2_1 : f32 = -1.0925484305920792;
+const C2_2 : f32 = 0.31539156525252005;
+const C2_3 : f32 = -1.0925484305920792;
+const C2_4 : f32 = 0.5462742152960396;
+const C3_0 : f32 = -0.5900435899266435;
+const C3_1 : f32 = 2.890611442640554;
+const C3_2 : f32 = -0.4570457994644658;
+const C3_3 : f32 = 0.3731763325901154;
+const C3_4 : f32 = -0.4570457994644658;
+const C3_5 : f32 = 1.445305721320277;
+const C3_6 : f32 = -0.5900435899266435;
+
+/** Koeffizienten je Kanal ohne den Gleichanteil. */
+fn restCount(degree : u32) -> u32 {
+  return (degree + 1u) * (degree + 1u) - 1u;
+}
+
+/**
+ * Zuschlag der Bänder ab Grad 1 — der Teil der Farbe, der vom Blickwinkel
+ * abhängt. Der Gleichanteil steckt bereits in `colors`.
+ *
+ * Spiegelbild von `shDelta` in src/math/sh.ts. Wer hier etwas ändert,
+ * ändert es dort mit (ADR 0003).
+ */
+fn shDelta(base : u32, dir : vec3f) -> vec3f {
+  if (cam.shDegree < 1u) {
+    return vec3f(0.0);
+  }
+
+  let x = dir.x;
+  let y = dir.y;
+  let z = dir.z;
+  var out = vec3f(0.0);
+
+  for (var k = 0u; k < 3u; k = k + 1u) {
+    let at = base + k * 3u;
+    let c = vec3f(sh[at], sh[at + 1u], sh[at + 2u]);
+    if (k == 0u) { out = out + (-C1 * y) * c; }
+    else if (k == 1u) { out = out + (C1 * z) * c; }
+    else { out = out + (-C1 * x) * c; }
+  }
+
+  if (cam.shDegree >= 2u) {
+    let xx = x * x; let yy = y * y; let zz = z * z;
+    let w = array<f32, 5>(
+      C2_0 * x * y,
+      C2_1 * y * z,
+      C2_2 * (2.0 * zz - xx - yy),
+      C2_3 * x * z,
+      C2_4 * (xx - yy),
+    );
+    for (var k = 0u; k < 5u; k = k + 1u) {
+      let at = base + (3u + k) * 3u;
+      out = out + w[k] * vec3f(sh[at], sh[at + 1u], sh[at + 2u]);
+    }
+
+    if (cam.shDegree >= 3u) {
+      let v = array<f32, 7>(
+        C3_0 * y * (3.0 * xx - yy),
+        C3_1 * x * y * z,
+        C3_2 * y * (4.0 * zz - xx - yy),
+        C3_3 * z * (2.0 * zz - 3.0 * xx - 3.0 * yy),
+        C3_4 * x * (4.0 * zz - xx - yy),
+        C3_5 * z * (xx - yy),
+        C3_6 * x * (xx - 3.0 * yy),
+      );
+      for (var k = 0u; k < 7u; k = k + 1u) {
+        let at = base + (8u + k) * 3u;
+        out = out + v[k] * vec3f(sh[at], sh[at + 1u], sh[at + 2u]);
+      }
+    }
+  }
+
+  return out;
+}
 
 struct VSOut {
   @builtin(position) pos : vec4f,
@@ -110,7 +191,13 @@ fn vs(@builtin(vertex_index) vi : u32, @builtin(instance_index) ii : u32) -> VSO
 
   let clip = cam.viewProj * world;
   out.pos = vec4f(clip.xy + offsetPx / cam.viewport * 2.0 * clip.w, clip.z, clip.w);
-  out.color = vec3f(colors[p3], colors[p3 + 1u], colors[p3 + 2u]);
+
+  var color = vec3f(colors[p3], colors[p3 + 1u], colors[p3 + 2u]);
+  if (cam.shDegree > 0u) {
+    let dir = normalize(world.xyz - cam.camPos);
+    color = max(color + shDelta(id * restCount(cam.shDegree) * 3u, dir), vec3f(0.0));
+  }
+  out.color = color;
   out.offset = offsetPx;
   out.conic = vec3f(c, -b, a) / det;
   out.opacity = opacities[id];

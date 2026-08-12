@@ -31,7 +31,16 @@ export async function initGpu(canvas: HTMLCanvasElement): Promise<GpuContext> {
     );
   }
 
-  const device = await adapter.requestDevice();
+  // WebGPU deckelt einen einzelnen Speicherblock standardmäßig auf 128 MiB.
+  // Bei Millionen Splats mit Kugelflächenfunktionen reicht das nicht. Die
+  // Grenzen werden deshalb auf das angehoben, was die Grafikkarte hergibt —
+  // mehr als das Gerät kann, lässt sich ohnehin nicht anfordern.
+  const device = await adapter.requestDevice({
+    requiredLimits: {
+      maxStorageBufferBindingSize: adapter.limits.maxStorageBufferBindingSize,
+      maxBufferSize: adapter.limits.maxBufferSize,
+    },
+  });
   const context = canvas.getContext('webgpu');
   if (!context) {
     throw new WebGPUUnavailableError('Die Zeichenfläche gibt keinen WebGPU-Kontext her.');

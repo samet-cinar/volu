@@ -21,6 +21,23 @@ export interface SplatScene {
   rotations: Float32Array<ArrayBuffer>;
   /** 1 Wert je Splat, bereits durch die Sigmoidfunktion */
   opacities: Float32Array<ArrayBuffer>;
-  /** 3 Werte je Splat: r, g, b in 0…1 */
+  /** 3 Werte je Splat: r, g, b in 0…1 — der Gleichanteil der Farbe */
   colors: Float32Array<ArrayBuffer>;
+
+  /**
+   * Grad der Kugelflächenfunktionen, 0 … 3. Bei 0 ist `sh` leer und die Farbe
+   * hängt nicht vom Blickwinkel ab.
+   */
+  shDegree: number;
+
+  /**
+   * Koeffizienten ab Band 1, Reihenfolge je Splat: `[koeffizient][rgb]`.
+   * Länge: `count × restCoefficients(shDegree) × 3`.
+   *
+   * Bewusst **nicht** in der Reihenfolge der Datei (dort liegen erst alle
+   * Koeffizienten für Rot, dann für Grün, dann für Blau): so liegen die drei
+   * Kanäle eines Koeffizienten im Speicher nebeneinander, und der Shader
+   * liest sie in einem Zug.
+   */
+  sh: Float32Array<ArrayBuffer>;
 }

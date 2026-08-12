@@ -3,6 +3,27 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.3.0] — 2026-08-13
+
+### Neu
+
+- **Kugelflächenfunktionen bis Grad 3.** Die Farbe eines Splats hängt jetzt vom
+  Blickwinkel ab: Glanzlichter wandern mit, statt aufgemalt zu sein. Das ist bei
+  echten Aufnahmen der sichtbare Unterschied zwischen matt und lackiert.
+  Der Rechenweg liegt wie die Kovarianz zweimal vor — geprüft in `src/math/sh.ts`,
+  schnell in `splats.wgsl` (ADR 0003).
+- **Umsortierung beim Lesen**: die Datei ordnet die Koeffizienten nach Kanal, wir
+  nach Koeffizient, damit der Shader die drei Kanäle in einem Zug liest. Sieben
+  Tests halten das fest — genau hier verdreht man etwas.
+- **Speicherbudget für die Koeffizienten.** Grad 3 belegt 180 Byte je Splat; bei
+  zwei Millionen Splats wären das 360 MB. Reicht es nicht, wird der Grad gesenkt
+  statt den Ladevorgang scheitern zu lassen.
+- **Die Speichergrenzen der Grafikkarte werden angehoben**, soweit das Gerät es
+  zulässt. WebGPU deckelt einen Block sonst auf 128 MiB.
+- Die Messwerte zeigen den Grad an, die Erklärtafel erklärt ihn.
+- Die Demo-Szene hat ein wanderndes Glanzlicht auf dem Torus — sonst ließe sich
+  nicht beurteilen, ob die Auswertung stimmt.
+
 ## [0.2.1] — 2026-08-12
 
 ### Neu

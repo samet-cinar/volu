@@ -1,6 +1,6 @@
 import type { GpuContext } from './device';
 import type { SplatScene } from '../scene/types';
-import { type CameraState, viewProjection, viewMatrix } from '../camera/camera';
+import { type CameraState, viewProjection, viewMatrix, eyeOf } from '../camera/camera';
 import { createSorter, type Sorter } from '../scene/sorter';
 import { createGovernor, type Governor } from './governor';
 import splatsWGSL from './shaders/splats.wgsl?raw';
@@ -17,6 +17,8 @@ export interface RenderStats {
   height: number;
   /** Anzahl der Splats in der Szene. */
   splats: number;
+  /** Grad der Kugelflächenfunktionen, 0 … 3. */
+  shDegree: number;
 }
 
 export interface Renderer {
@@ -27,8 +29,13 @@ export interface Renderer {
   destroy(): void;
 }
 
-/** mat4 + mat4 + vec2 + vec2 + f32 + 3 Füllwerte = 40 Gleitkommazahlen (160 Byte). */
-const UNIFORM_FLOATS = 40;
+/**
+ * Belegung des Uniform-Blocks, in Gleitkommazahlen:
+ *   0…15  view · 16…31 viewProj · 32…33 focal · 34…35 viewport
+ *   36…38 camPos · 39 splatScale · 40 shDegree (als u32) · 41…43 Füllwerte
+ * Ergibt 176 Byte und erfüllt damit die 16-Byte-Ausrichtung.
+ */
+const UNIFORM_FLOATS = 44;
 
 const CLEAR = { r: 0.043, g: 0.051, b: 0.071, a: 1 } as const;
 
@@ -49,7 +56,11 @@ function storageBuffer(
 export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
   const { device, context, format, canvas } = gpu;
 
-  const uniformData = new Float32Array(UNIFORM_FLOATS);
+  const uniformBytes = new ArrayBuffer(UNIFORM_FLOATS * 4);
+  const uniformData = new Float32Array(uniformBytes);
+  // shDegree ist eine Ganzzahl. Zwei Sichten auf denselben Speicher sparen
+  // eine zweite Übertragung je Bild.
+  const uniformInts = new Uint32Array(uniformBytes);
   const uniformBuffer = device.createBuffer({
     label: 'kamera',
     size: uniformData.byteLength,
@@ -68,6 +79,13 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
     opacities: storageBuffer(device, scene.opacities, 'deckkraft'),
     colors: storageBuffer(device, scene.colors, 'farben'),
     order: storageBuffer(device, initialOrder, 'reihenfolge'),
+    // Auch bei Grad 0 braucht die Bindegruppe einen Block. Ein einzelner
+    // Wert genügt und kostet nichts.
+    sh: storageBuffer(
+      device,
+      scene.sh.length > 0 ? scene.sh : new Float32Array(1),
+      'kugelflaechen',
+    ),
   };
 
   const module = device.createShaderModule({ label: 'splats', code: splatsWGSL });
@@ -103,6 +121,7 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
       { binding: 4, resource: { buffer: buffers.opacities } },
       { binding: 5, resource: { buffer: buffers.colors } },
       { binding: 6, resource: { buffer: buffers.order } },
+      { binding: 7, resource: { buffer: buffers.sh } },
     ],
   });
 
@@ -160,8 +179,13 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
       uniformData[33] = focal;
       uniformData[34] = width;
       uniformData[35] = height;
-      uniformData[36] = 1;
-      device.queue.writeBuffer(uniformBuffer, 0, uniformData);
+      const eye = eyeOf(camera);
+      uniformData[36] = eye[0];
+      uniformData[37] = eye[1];
+      uniformData[38] = eye[2];
+      uniformData[39] = 1; // splatScale
+      uniformInts[40] = scene.shDegree;
+      device.queue.writeBuffer(uniformBuffer, 0, uniformBytes);
 
       const encoder = device.createCommandEncoder();
       const pass = encoder.beginRenderPass({
@@ -189,6 +213,7 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
         width,
         height,
         splats: scene.count,
+        shDegree: scene.shDegree,
       };
     },
 

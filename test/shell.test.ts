@@ -9,6 +9,7 @@ const stats = (over: Partial<RenderStats> = {}): RenderStats => ({
   width: 1920,
   height: 1080,
   splats: 1234567,
+  shDegree: 0,
   ...over,
 });
 

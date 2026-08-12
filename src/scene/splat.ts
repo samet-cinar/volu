@@ -86,5 +86,18 @@ export function parseSplat(buffer: ArrayBuffer): SplatScene {
     }
   }
 
-  return { count, positions, scales, rotations, opacities, colors };
+  // Das .splat-Format kennt keine Kugelflächenfunktionen: die Farbe steht dort
+  // fertig als Byte je Kanal. Eine Aufnahme in diesem Format hat also keine
+  // blickwinkelabhängigen Glanzlichter — das ist eine Eigenschaft des Formats,
+  // kein Verlust beim Lesen.
+  return {
+    count,
+    positions,
+    scales,
+    rotations,
+    opacities,
+    colors,
+    shDegree: 0,
+    sh: new Float32Array(0),
+  };
 }

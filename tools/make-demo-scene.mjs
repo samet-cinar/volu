@@ -36,9 +36,22 @@ const splats = [];
  * @param s  Ausdehnung je Achse in Welteinheiten (vor der Drehung)
  * @param q  Drehung als (w, x, y, z)
  * @param a  Deckkraft 0…1
+ * @param n  Flächennormale — daraus entsteht das wandernde Glanzlicht
  */
-function push(p, c, s, q = [1, 0, 0, 0], a = 0.92) {
-  splats.push({ p, c, s, q, a });
+function push(p, c, s, q = [1, 0, 0, 0], a = 0.92, n = null) {
+  splats.push({ p, c, s, q, a, n });
+}
+
+/**
+ * Koeffizienten für Grad 1, so gewählt, dass der Zuschlag ungefähr
+ * `glanz · (Blickrichtung · −Normale)` ergibt: die Fläche leuchtet auf, wenn
+ * sie der Kamera zugewandt ist. Das ist die einfachste ehrliche Näherung
+ * eines Glanzlichts und genügt, um zu sehen, ob die Auswertung stimmt.
+ */
+const C1 = 0.4886025119029199;
+function glanzKoeffizienten(n, glanz) {
+  if (!n) return [0, 0, 0];
+  return [(glanz * n[1]) / C1, (-glanz * n[2]) / C1, (glanz * n[0]) / C1];
 }
 
 const jitter = (amount) => (Math.random() - 0.5) * amount;
@@ -64,7 +77,15 @@ for (let i = 0; i < anzahl(90000); i++) {
   const half = u / 2;
   const q = [Math.cos(half), 0, Math.sin(half), 0];
   const shade = 0.55 + 0.45 * cv;
-  push([x, y, z], [0.96, 0.4 + 0.26 * shade, 0.08 + 0.18 * shade], [0.055, 0.02, 0.055], q);
+  const normale = [cv * Math.cos(u), Math.sin(v), cv * Math.sin(u)];
+  push(
+    [x, y, z],
+    [0.96, 0.4 + 0.26 * shade, 0.08 + 0.18 * shade],
+    [0.055, 0.02, 0.055],
+    q,
+    0.92,
+    normale,
+  );
 }
 
 // ---- Boden ----------------------------------------------------------------
@@ -107,6 +128,9 @@ for (let i = 0; i < anzahl(45000); i++) {
 // der beiden Parser und nicht an unterschiedlichen Ausgangsdaten.
 // ---------------------------------------------------------------------------
 
+/** Grad 1: drei Koeffizienten je Kanal, in der Datei nach Kanal geordnet. */
+const SH_PRO_KANAL = 3;
+
 const PROPS = [
   'x',
   'y',
@@ -122,6 +146,7 @@ const PROPS = [
   'rot_1',
   'rot_2',
   'rot_3',
+  ...Array.from({ length: SH_PRO_KANAL * 3 }, (_, i) => `f_rest_${i}`),
 ];
 
 function schreibePly() {
@@ -133,7 +158,8 @@ function schreibePly() {
     'end_header\n';
 
   const body = new Float32Array(splats.length * PROPS.length);
-  splats.forEach(({ p, c, s, q, a }, i) => {
+  splats.forEach(({ p, c, s, q, a, n }, i) => {
+    const k = glanzKoeffizienten(n, 0.28);
     body.set(
       [
         p[0],
@@ -150,6 +176,11 @@ function schreibePly() {
         q[1],
         q[2],
         q[3],
+        // Nach Kanal geordnet, wie es das Format verlangt: erst Rot, dann
+        // Grün, dann Blau. Hier für alle drei gleich — ein weißes Glanzlicht.
+        ...k,
+        ...k,
+        ...k,
       ],
       i * PROPS.length,
     );
