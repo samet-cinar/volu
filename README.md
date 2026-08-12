@@ -61,7 +61,7 @@ wird im Tab gelesen und verlässt das Gerät nicht. Über das Format entscheidet
 | ------------------------ | ------------------------------------------------------------------ |
 | `npm run dev`            | Entwicklungsserver                                                 |
 | `npm run verify`         | **die ganze Kette**: Format, Linter, Typen, Bau, Tests, Sicherheit |
-| `npm test`               | 129 Tests, unter einer Sekunde, ohne Browser                       |
+| `npm test`               | 133 Tests, unter einer Sekunde, ohne Browser                       |
 | `npm run build`          | Typprüfung und Auslieferungsstand nach `dist/`                     |
 | `npm run check:security` | prüft `dist/` gegen das eigene Sicherheitsversprechen              |
 | `npm run scene:demo`     | Demo-Szene neu erzeugen (schreibt `.ply` **und** `.splat`)         |
@@ -87,7 +87,7 @@ src/gpu/      Anbindung, Pipeline, Shader, Regler     braucht eine Grafikkarte
 ```
 
 Der Leitgedanke: **alles, was ohne Grafikkarte auskommt, ist eine reine Funktion und hat
-einen Test.** Deshalb laufen 129 Tests in unter einer Sekunde in Node, ganz ohne Browser.
+einen Test.** Deshalb laufen 133 Tests in unter einer Sekunde in Node, ganz ohne Browser.
 Näheres in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Sicherheit in drei Sätzen

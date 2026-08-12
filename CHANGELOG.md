@@ -23,6 +23,19 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 - Die Messwerte zeigen den Grad an, die Erklärtafel erklärt ihn.
 - Die Demo-Szene hat ein wanderndes Glanzlicht auf dem Torus — sonst ließe sich
   nicht beurteilen, ob die Auswertung stimmt.
+- **Die Shader werden in der Prüfkette eingelesen.** Ein Shader wird sonst erst
+  beim Öffnen der Seite übersetzt; ein Tippfehler fällt also erst dem Nutzer auf.
+  Der Test liest alle `.wgsl`-Dateien mit einem echten WGSL-Parser und prüft
+  zusätzlich, dass die Bindungsnummern zu `renderer.ts` passen. Gegengeprüft.
+
+### Behoben
+
+- **Der Shader hätte sich nicht übersetzen lassen.** WGSL erlaubt kein dynamisches
+  Indizieren eines mit `let` erzeugten Feldes; die Gewichte der Bänder lagen genau
+  so vor. Gefunden beim erneuten Lesen, bevor es jemand gesehen hat — der neue
+  Shader-Test fängt diese Art Fehler ab jetzt selbst.
+- `points.wgsl` entfernt: der Punkt-Shader aus der ersten Fassung wurde seit der
+  Splat-Rasterung nicht mehr benutzt.
 
 ## [0.2.1] — 2026-08-12
 

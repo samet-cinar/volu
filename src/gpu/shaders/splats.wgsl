@@ -47,6 +47,12 @@ fn restCount(degree : u32) -> u32 {
   return (degree + 1u) * (degree + 1u) - 1u;
 }
 
+/** Die drei Kanäle des Koeffizienten `i` eines Splats. */
+fn koeff(base : u32, i : u32) -> vec3f {
+  let at = base + i * 3u;
+  return vec3f(sh[at], sh[at + 1u], sh[at + 2u]);
+}
+
 /**
  * Zuschlag der Bänder ab Grad 1 — der Teil der Farbe, der vom Blickwinkel
  * abhängt. Der Gleichanteil steckt bereits in `colors`.
@@ -64,42 +70,30 @@ fn shDelta(base : u32, dir : vec3f) -> vec3f {
   let z = dir.z;
   var out = vec3f(0.0);
 
-  for (var k = 0u; k < 3u; k = k + 1u) {
-    let at = base + k * 3u;
-    let c = vec3f(sh[at], sh[at + 1u], sh[at + 2u]);
-    if (k == 0u) { out = out + (-C1 * y) * c; }
-    else if (k == 1u) { out = out + (C1 * z) * c; }
-    else { out = out + (-C1 * x) * c; }
-  }
+  // Koeffizient `i` (ab 0 für das erste Band nach dem Gleichanteil).
+  out = out + (-C1 * y) * koeff(base, 0u);
+  out = out + (C1 * z) * koeff(base, 1u);
+  out = out + (-C1 * x) * koeff(base, 2u);
 
   if (cam.shDegree >= 2u) {
-    let xx = x * x; let yy = y * y; let zz = z * z;
-    let w = array<f32, 5>(
-      C2_0 * x * y,
-      C2_1 * y * z,
-      C2_2 * (2.0 * zz - xx - yy),
-      C2_3 * x * z,
-      C2_4 * (xx - yy),
-    );
-    for (var k = 0u; k < 5u; k = k + 1u) {
-      let at = base + (3u + k) * 3u;
-      out = out + w[k] * vec3f(sh[at], sh[at + 1u], sh[at + 2u]);
-    }
+    let xx = x * x;
+    let yy = y * y;
+    let zz = z * z;
+
+    out = out + (C2_0 * x * y) * koeff(base, 3u);
+    out = out + (C2_1 * y * z) * koeff(base, 4u);
+    out = out + (C2_2 * (2.0 * zz - xx - yy)) * koeff(base, 5u);
+    out = out + (C2_3 * x * z) * koeff(base, 6u);
+    out = out + (C2_4 * (xx - yy)) * koeff(base, 7u);
 
     if (cam.shDegree >= 3u) {
-      let v = array<f32, 7>(
-        C3_0 * y * (3.0 * xx - yy),
-        C3_1 * x * y * z,
-        C3_2 * y * (4.0 * zz - xx - yy),
-        C3_3 * z * (2.0 * zz - 3.0 * xx - 3.0 * yy),
-        C3_4 * x * (4.0 * zz - xx - yy),
-        C3_5 * z * (xx - yy),
-        C3_6 * x * (xx - 3.0 * yy),
-      );
-      for (var k = 0u; k < 7u; k = k + 1u) {
-        let at = base + (8u + k) * 3u;
-        out = out + v[k] * vec3f(sh[at], sh[at + 1u], sh[at + 2u]);
-      }
+      out = out + (C3_0 * y * (3.0 * xx - yy)) * koeff(base, 8u);
+      out = out + (C3_1 * x * y * z) * koeff(base, 9u);
+      out = out + (C3_2 * y * (4.0 * zz - xx - yy)) * koeff(base, 10u);
+      out = out + (C3_3 * z * (2.0 * zz - 3.0 * xx - 3.0 * yy)) * koeff(base, 11u);
+      out = out + (C3_4 * x * (4.0 * zz - xx - yy)) * koeff(base, 12u);
+      out = out + (C3_5 * z * (xx - yy)) * koeff(base, 13u);
+      out = out + (C3_6 * x * (xx - 3.0 * yy)) * koeff(base, 14u);
     }
   }
 
