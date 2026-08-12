@@ -4,6 +4,7 @@ import { type CameraState, viewProjection, viewMatrix, eyeOf } from '../camera/c
 import { createSorter, type Sorter } from '../scene/sorter';
 import { createGovernor, type Governor } from './governor';
 import splatsWGSL from './shaders/splats.wgsl?raw';
+import { UNIFORM_FLOATS } from './uniformLayout';
 
 export interface RenderStats {
   /** Gemittelte Bildrate. */
@@ -28,14 +29,6 @@ export interface Renderer {
   readonly stats: RenderStats;
   destroy(): void;
 }
-
-/**
- * Belegung des Uniform-Blocks, in Gleitkommazahlen:
- *   0…15  view · 16…31 viewProj · 32…33 focal · 34…35 viewport
- *   36…38 camPos · 39 splatScale · 40 shDegree (als u32) · 41…43 Füllwerte
- * Ergibt 176 Byte und erfüllt damit die 16-Byte-Ausrichtung.
- */
-const UNIFORM_FLOATS = 44;
 
 const CLEAR = { r: 0.043, g: 0.051, b: 0.071, a: 1 } as const;
 

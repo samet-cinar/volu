@@ -25,6 +25,9 @@ eigene Inhaltsrichtlinie.
 
 **Grenzkosten pro Besucher: null.** Auch bei hunderttausend an einem Tag.
 
+Gemessen am 13.08.2026: **250.000 Splats bei rund 195 Bildern pro Sekunde**,
+5,0 ms Bildzeit, 1920×937 bei voller Güte.
+
 > **Stand:** Phase 0. Der Renderer zeigt fertige Aufnahmen. Die Rekonstruktion aus einem
 > Handyvideo ist Phase 1 und 2 und noch nicht gebaut.
 
@@ -61,7 +64,7 @@ wird im Tab gelesen und verlässt das Gerät nicht. Über das Format entscheidet
 | ------------------------ | ------------------------------------------------------------------ |
 | `npm run dev`            | Entwicklungsserver                                                 |
 | `npm run verify`         | **die ganze Kette**: Format, Linter, Typen, Bau, Tests, Sicherheit |
-| `npm test`               | 142 Tests, unter einer Sekunde, ohne Browser                       |
+| `npm test`               | 143 Tests, unter einer Sekunde, ohne Browser                       |
 | `npm run build`          | Typprüfung und Auslieferungsstand nach `dist/`                     |
 | `npm run check:security` | prüft `dist/` gegen das eigene Sicherheitsversprechen              |
 | `npm run scene:demo`     | Demo-Szene neu erzeugen (schreibt `.ply` **und** `.splat`)         |
@@ -88,7 +91,7 @@ src/gpu/      Anbindung, Pipeline, Shader, Regler     braucht eine Grafikkarte
 ```
 
 Der Leitgedanke: **alles, was ohne Grafikkarte auskommt, ist eine reine Funktion und hat
-einen Test.** Deshalb laufen 142 Tests in unter einer Sekunde in Node, ganz ohne Browser.
+einen Test.** Deshalb laufen 143 Tests in unter einer Sekunde in Node, ganz ohne Browser.
 Näheres in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Sicherheit in drei Sätzen

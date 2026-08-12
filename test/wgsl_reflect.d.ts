@@ -6,10 +6,17 @@
  * ES-Aufbau direkt eingebunden — und für diesen Pfad gibt es keine Typen.
  */
 declare module 'wgsl_reflect/wgsl_reflect.module.js' {
+  export interface TypeInfo {
+    name: string;
+    /** Größe der Struktur in Byte, wie WGSL sie berechnet. */
+    size: number;
+  }
+
   export interface ResourceInfo {
     name: string;
     group: number;
     binding: number;
+    type: TypeInfo;
   }
 
   export interface EntryInfo {

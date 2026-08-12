@@ -12,7 +12,10 @@ export interface GpuContext {
   canvas: HTMLCanvasElement;
 }
 
-export async function initGpu(canvas: HTMLCanvasElement): Promise<GpuContext> {
+export async function initGpu(
+  canvas: HTMLCanvasElement,
+  onError?: (message: string) => void,
+): Promise<GpuContext> {
   // Die Typen von @webgpu/types geben `navigator.gpu` als immer vorhanden aus.
   // Zur Laufzeit stimmt das nicht: ältere Browser kennen die Schnittstelle gar
   // nicht. Genau dafür ist diese Prüfung da — der Umweg über `Partial` macht
@@ -45,6 +48,14 @@ export async function initGpu(canvas: HTMLCanvasElement): Promise<GpuContext> {
   if (!context) {
     throw new WebGPUUnavailableError('Die Zeichenfläche gibt keinen WebGPU-Kontext her.');
   }
+
+  // Ohne diesen Griff bleiben Fehler der Grafikkarte stumm: WebGPU wirft nicht,
+  // sondern meldet über dieses Ereignis. Ein falsch bemessener Uniform-Block
+  // führte so zu einem schwarzen Bild ganz ohne Hinweis.
+  device.addEventListener('uncapturederror', (event) => {
+    console.error('[WebGPU]', event.error.message);
+    onError?.(event.error.message);
+  });
 
   const format = gpu.getPreferredCanvasFormat();
   context.configure({ device, format, alphaMode: 'opaque' });

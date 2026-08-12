@@ -13,7 +13,13 @@ const shell = createShell(document.body);
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 async function start(): Promise<void> {
-  const gpu = await initGpu(canvas);
+  const gpu = await initGpu(canvas, (message) => {
+    shell.set({
+      kind: 'fehler',
+      titel: 'Die Grafikkarte hat einen Fehler gemeldet',
+      text: message,
+    });
+  });
 
   void gpu.device.lost.then((info) => {
     shell.set({

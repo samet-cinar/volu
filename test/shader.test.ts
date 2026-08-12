@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 // als ES-Modul deklariert — ein Fehler im Paket. Der ES-Aufbau wird deshalb
 // direkt eingebunden.
 import { WgslReflect } from 'wgsl_reflect/wgsl_reflect.module.js';
+import { UNIFORM_BYTES } from '../src/gpu/uniformLayout';
 
 /**
  * Prüft die Shader, ohne eine Grafikkarte zu brauchen.
@@ -43,5 +44,23 @@ describe('WGSL-Shader', () => {
     // scheitert erst das Erzeugen der Bindegruppe im Browser.
     const bindungen = [...reflect.uniforms, ...reflect.storage].map((r) => r.binding).sort();
     expect(bindungen).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+  });
+
+  it('der Uniform-Block ist genau so groß wie der Puffer in renderer.ts', () => {
+    // Der teuerste Fehler dieses Projekts. Stimmt die Größe nicht, lehnt
+    // WebGPU die Bindung ab — **stumm**, ohne Ausnahme und ohne Eintrag in
+    // der Konsole. Das Ergebnis ist ein schwarzes Bild ohne jeden Hinweis.
+    //
+    // Auslöser war ein abschließendes `vec3u`: es verlangt eine
+    // 16-Byte-Ausrichtung und blähte die Struktur von 176 auf 192 Byte auf.
+    const reflect = new WgslReflect(readFileSync(join(shaderDir, 'splats.wgsl'), 'utf8'));
+    const kamera = reflect.uniforms.find((u) => u.name === 'cam');
+
+    expect(kamera, 'Der Uniform-Block "cam" fehlt im Shader').toBeDefined();
+    expect(
+      kamera?.type.size,
+      'Der Shader erwartet eine andere Blockgröße als renderer.ts schreibt. ' +
+        'WebGPU meldet das nicht — das Bild bliebe einfach schwarz.',
+    ).toBe(UNIFORM_BYTES);
   });
 });

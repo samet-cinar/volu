@@ -3,6 +3,31 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.4.1] — 2026-08-13
+
+### Behoben
+
+- **Auf einer echten Grafikkarte blieb das Bild schwarz.** Der Uniform-Block war
+  176 Byte groß, die Struktur im Shader verlangte 192 — ein abschließendes
+  `vec3u` erzwingt eine 16-Byte-Ausrichtung. WebGPU lehnt die Bindung in so einem
+  Fall **stumm** ab: keine Ausnahme, kein Eintrag in der Konsole, nur ein
+  schwarzes Bild. Gefunden bei der ersten Prüfung auf echter Hardware.
+- **Fehler der Grafikkarte werden nicht mehr verschluckt.** `uncapturederror`
+  wird abgefangen, in die Konsole geschrieben und in der Oberfläche angezeigt.
+  Genau das hätte den Fehler oben sofort sichtbar gemacht.
+
+### Neu
+
+- **Der Shader-Test vergleicht die Blockgröße** mit `src/gpu/uniformLayout.ts`.
+  Gegengeprüft: mit dem alten `vec3u` schlägt er an („expected 192 to be 176").
+- Die Belegung des Blocks liegt jetzt als eigene, dokumentierte Datei vor.
+
+### Gemessen
+
+Erste Prüfung auf echter Hardware: **250.000 Splats bei ~195 Bildern pro Sekunde**,
+5,0 ms Bildzeit, 1920×937 bei voller Güte, Kugelflächenfunktionen Grad 1 aktiv.
+Das Glanzlicht wandert beim Drehen sichtbar mit.
+
 ## [0.4.0] — 2026-08-13
 
 ### Neu
