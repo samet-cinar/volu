@@ -16,7 +16,7 @@ keine Grafikkarte in einer Prüfkette. Also wird alles Prüfbare aus dem GPU-Pfa
 herausgezogen: Mathematik, Kamera, Sortierung, Dateiformat, Regelung, Textausgabe.
 Übrig bleiben Pufferanlage und Zeichenaufruf.
 
-Das Ergebnis: **133 Tests laufen in unter einer Sekunde in Node**, ganz ohne Browser.
+Das Ergebnis: **142 Tests laufen in unter einer Sekunde in Node**, ganz ohne Browser.
 
 Der auffälligste Fall ist die Kovarianz-Projektion. Sie existiert **zweimal**: einmal in
 `src/math/covariance.ts` als lesbare, getestete TypeScript-Fassung, einmal in

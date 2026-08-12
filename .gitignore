@@ -2,6 +2,7 @@ node_modules/
 dist/
 .wrangler/
 test/fixtures/*.ply
+test/fixtures/referenz.tatsaechlich.png
 public/scene.ply
 
 .impeccable/

@@ -23,7 +23,26 @@ const toRawScale = (s) => Math.log(s);
  * vollen unter `public/`. Der Vergleichstest der beiden Formate braucht das.
  */
 const klein = process.argv.includes('--klein');
-const anteil = klein ? 0.002 : 1;
+
+/**
+ * Fester Zufallskeim statt `Math.random()`.
+ *
+ * Ohne ihn entstünde bei jedem Lauf eine andere Szene — und ein
+ * Vergleichsbild gegen eine zufällige Szene wäre wertlos. Mulberry32 ist
+ * winzig, schnell und liefert auf jedem Rechner dieselbe Folge.
+ */
+function zufallsfolge(keim) {
+  let a = keim >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const zufall = zufallsfolge(20260813);
+const anteil = klein ? 0.06 : 1;
 const zielOrdner = klein ? '../test/fixtures/' : '../public/';
 const anzahl = (n) => Math.max(4, Math.round(n * anteil));
 
@@ -54,7 +73,7 @@ function glanzKoeffizienten(n, glanz) {
   return [(glanz * n[1]) / C1, (-glanz * n[2]) / C1, (glanz * n[0]) / C1];
 }
 
-const jitter = (amount) => (Math.random() - 0.5) * amount;
+const jitter = (amount) => (zufall() - 0.5) * amount;
 
 // ---- Torus in der Mitte, in der Marken-Akzentfarbe -------------------------
 //
@@ -64,8 +83,8 @@ const jitter = (amount) => (Math.random() - 0.5) * amount;
 const R = 1.15;
 const r = 0.4;
 for (let i = 0; i < anzahl(90000); i++) {
-  const u = Math.random() * Math.PI * 2;
-  const v = Math.random() * Math.PI * 2;
+  const u = zufall() * Math.PI * 2;
+  const v = zufall() * Math.PI * 2;
   const cv = Math.cos(v);
   const x = (R + r * cv) * Math.cos(u);
   const z = (R + r * cv) * Math.sin(u);
@@ -90,19 +109,19 @@ for (let i = 0; i < anzahl(90000); i++) {
 
 // ---- Boden ----------------------------------------------------------------
 for (let i = 0; i < anzahl(70000); i++) {
-  const x = (Math.random() - 0.5) * 6.4;
-  const z = (Math.random() - 0.5) * 6.4;
+  const x = (zufall() - 0.5) * 6.4;
+  const z = (zufall() - 0.5) * 6.4;
   // Sanfte Aufhellung zur Mitte hin, damit die Fläche nicht tot wirkt.
   const glow = Math.max(0, 1 - Math.hypot(x, z) / 4);
-  const shade = 0.26 + 0.12 * glow + Math.random() * 0.03;
+  const shade = 0.26 + 0.12 * glow + zufall() * 0.03;
   push([x, -1.5 + jitter(0.006), z], [shade, shade * 0.98, shade * 0.93], [0.06, 0.004, 0.06]);
 }
 
 // ---- Rückwand -------------------------------------------------------------
 for (let i = 0; i < anzahl(45000); i++) {
-  const x = (Math.random() - 0.5) * 6.4;
-  const y = -1.5 + Math.random() * 3;
-  const shade = 0.2 + 0.04 * Math.random();
+  const x = (zufall() - 0.5) * 6.4;
+  const y = -1.5 + zufall() * 3;
+  const shade = 0.2 + 0.04 * zufall();
   push(
     [x, y, -3.2 + jitter(0.006)],
     [shade * 0.92, shade * 0.96, shade * 1.18],
@@ -112,9 +131,9 @@ for (let i = 0; i < anzahl(45000); i++) {
 
 // ---- Linke Wand -----------------------------------------------------------
 for (let i = 0; i < anzahl(45000); i++) {
-  const z = (Math.random() - 0.5) * 6.4;
-  const y = -1.5 + Math.random() * 3;
-  const shade = 0.16 + 0.04 * Math.random();
+  const z = (zufall() - 0.5) * 6.4;
+  const y = -1.5 + zufall() * 3;
+  const shade = 0.16 + 0.04 * zufall();
   push(
     [-3.2 + jitter(0.006), y, z],
     [shade * 0.92, shade * 0.96, shade * 1.18],

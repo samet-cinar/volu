@@ -3,6 +3,30 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.4.0] — 2026-08-13
+
+### Neu
+
+- **Referenz-Renderer auf dem Hauptprozessor** (`src/render/reference.ts`). Er geht
+  denselben Weg wie der Shader — Kovarianz, Projektion, Kegelschnitt, Sortierung,
+  Mischen — nur langsam und in TypeScript. Damit entsteht ohne Grafikkarte ein
+  vollständiges Bild.
+- **Vergleichsbildprüfung.** Das erzeugte Bild wird gegen ein eingechecktes PNG
+  geprüft. Weicht es ab, wird das tatsächliche Bild danebengelegt, damit man beide
+  ansehen kann. Schließt den offenen Punkt aus ADR 0003.
+- **Eigener PNG-Schreiber und -Leser** (`src/render/png.ts`, gut 100 Zeilen auf
+  `zlib`). Eine Abhängigkeit dafür wäre ein schlechter Tausch, und ein
+  Vergleichsbild soll man ansehen können, ohne ein Werkzeug zu installieren.
+- Ein Test belegt, dass die blickwinkelabhängige Farbe tatsächlich wirkt: dieselbe
+  Szene mit und ohne Kugelflächenfunktionen ergibt sichtbar verschiedene Bilder.
+
+### Behoben
+
+- **Die Demo-Szene war nicht reproduzierbar.** Sie nutzte `Math.random()`, also
+  entstand bei jedem Lauf eine andere Szene — ein Vergleichsbild dagegen wäre
+  wertlos gewesen. Jetzt mit festem Zufallskeim (Mulberry32); zwei Läufe liefern
+  Byte für Byte dieselbe Datei.
+
 ## [0.3.0] — 2026-08-13
 
 ### Neu
