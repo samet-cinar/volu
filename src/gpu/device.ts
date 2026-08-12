@@ -1,0 +1,39 @@
+export class WebGPUUnavailableError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'WebGPUUnavailableError';
+  }
+}
+
+export interface GpuContext {
+  device: GPUDevice;
+  context: GPUCanvasContext;
+  format: GPUTextureFormat;
+  canvas: HTMLCanvasElement;
+}
+
+export async function initGpu(canvas: HTMLCanvasElement): Promise<GpuContext> {
+  const gpu = (navigator as Navigator).gpu;
+  if (!gpu) {
+    throw new WebGPUUnavailableError(
+      'Dieser Browser kann kein WebGPU. Chrome, Edge, Firefox oder Safari in einer aktuellen Fassung öffnen.',
+    );
+  }
+
+  const adapter = await gpu.requestAdapter();
+  if (!adapter) {
+    throw new WebGPUUnavailableError(
+      'Es wurde keine passende Grafikkarte gefunden. Hardwarebeschleunigung im Browser einschalten und neu laden.',
+    );
+  }
+
+  const device = await adapter.requestDevice();
+  const context = canvas.getContext('webgpu');
+  if (!context) {
+    throw new WebGPUUnavailableError('Die Zeichenfläche gibt keinen WebGPU-Kontext her.');
+  }
+
+  const format = gpu.getPreferredCanvasFormat();
+  context.configure({ device, format, alphaMode: 'opaque' });
+  return { device, context, format, canvas };
+}
