@@ -1556,6 +1556,26 @@ Danach im Terminal mit `!`-Präfix: `npx wrangler pages deploy dist --project-na
 
 ---
 
+## Abweichungen während der Umsetzung
+
+Drei Dinge kamen dazu, die nicht im Plan standen. Alle drei waren nötig, keine erweitert
+den Zuschnitt aus Abschnitt 1 der Spezifikation.
+
+1. **Tiefenpuffer im Renderer** (`depth24plus`, `depthCompare: 'less'`).
+   Ohne ihn entscheidet allein die Zeichenreihenfolge, was vorne liegt — sichtbar falsch,
+   sobald man die Kamera dreht. Punkte sind undurchsichtig, also ist der Tiefentest hier
+   das richtige Mittel. **In Plan B fällt er wieder weg**, weil Splats durchsichtig sind
+   und dort der Sortierer diese Aufgabe übernimmt.
+2. **`@types/node` und `"node"` in den `types`** der `tsconfig.json`. Ohne sie kennt die
+   Typprüfung die Node-Bausteine im Parser-Test nicht.
+3. **`Float32Array<ArrayBuffer>` statt `Float32Array`** in `SplatScene`. WebGPU nimmt
+   keine geteilten Puffer entgegen, und zum Übergeben an den Hintergrund-Thread müssen
+   die Felder übertragbar sein. Ohne die Festlegung schlägt die Typprüfung fehl.
+
+Zusätzlich eine bewusste Abweichung vom Plantext: `describeState` formatiert mit `de-DE`
+statt `de-AT`. Node trennt bei `de-AT` mit einem schmalen geschützten Leerzeichen
+(`1 234 567`), das je nach Schrift unsauber bricht; der Punkt ist überall eindeutig.
+
 ## Abschluss von Plan A
 
 **Erreicht:** Schritte 1–3 der Spezifikation. Eine veröffentlichte Seite lädt eine echte `.ply`-Szene im Hintergrund, zeigt sie als Punktwolke und lässt sich mit Maus und Finger umkreisen, zoomen und ausrollen. Alle vier Fehlerfälle aus Abschnitt 3 der Spezifikation sind abgedeckt.

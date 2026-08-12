@@ -1,52 +1,67 @@
-import { initGpu, WebGPUUnavailableError } from './gpu/device';
-import triangleWGSL from './gpu/shaders/triangle.wgsl?raw';
+import { initGpu } from './gpu/device';
+import { createRenderer } from './gpu/renderer';
+import { loadScene } from './scene/loader';
+import { defaultCamera } from './camera/camera';
+import { attachControls } from './camera/controls';
+import { createShell } from './ui/shell';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
-const status = document.getElementById('status') as HTMLParagraphElement;
+const shell = createShell(document.getElementById('status') as HTMLParagraphElement);
 
-function resize(canvas: HTMLCanvasElement): void {
+function resizeCanvas(): void {
   const dpr = Math.min(window.devicePixelRatio, 2);
   canvas.width = Math.max(1, Math.floor(canvas.clientWidth * dpr));
   canvas.height = Math.max(1, Math.floor(canvas.clientHeight * dpr));
 }
 
 async function start(): Promise<void> {
-  resize(canvas);
+  resizeCanvas();
   const gpu = await initGpu(canvas);
 
-  const module = gpu.device.createShaderModule({ code: triangleWGSL });
-  const pipeline = gpu.device.createRenderPipeline({
-    layout: 'auto',
-    vertex: { module, entryPoint: 'vs' },
-    fragment: { module, entryPoint: 'fs', targets: [{ format: gpu.format }] },
-    primitive: { topology: 'triangle-list' },
+  void gpu.device.lost.then((info) => {
+    shell.set({
+      kind: 'fehler',
+      message: `Die Verbindung zur Grafikkarte ist abgebrochen (${info.reason}). Bitte die Seite neu laden.`,
+    });
   });
 
-  const frame = (): void => {
-    const encoder = gpu.device.createCommandEncoder();
-    const pass = encoder.beginRenderPass({
-      colorAttachments: [
-        {
-          view: gpu.context.getCurrentTexture().createView(),
-          clearValue: { r: 0.051, g: 0.063, b: 0.09, a: 1 },
-          loadOp: 'clear',
-          storeOp: 'store',
-        },
-      ],
-    });
-    pass.setPipeline(pipeline);
-    pass.draw(3);
-    pass.end();
-    gpu.device.queue.submit([encoder.finish()]);
+  shell.set({ kind: 'laden', fraction: 0 });
+  const scene = await loadScene('scene.ply', (fraction) => {
+    shell.set({ kind: 'laden', fraction });
+  });
+  shell.set({ kind: 'bereit', count: scene.count });
+
+  const renderer = createRenderer(gpu, scene);
+  renderer.resize(canvas.width, canvas.height);
+
+  let camera = defaultCamera();
+  const controls = attachControls(
+    canvas,
+    () => camera,
+    (s) => {
+      camera = s;
+    },
+  );
+
+  window.addEventListener('resize', () => {
+    resizeCanvas();
+    renderer.resize(canvas.width, canvas.height);
+  });
+
+  let last = performance.now();
+  const frame = (now: number): void => {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    controls.glide(dt);
+    renderer.render(camera);
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
 }
 
 start().catch((err: unknown) => {
-  status.dataset.kind = 'fehler';
-  status.textContent =
-    err instanceof WebGPUUnavailableError || err instanceof Error
-      ? err.message
-      : `Unerwarteter Fehler: ${String(err)}`;
+  shell.set({
+    kind: 'fehler',
+    message: err instanceof Error ? err.message : `Unerwarteter Fehler: ${String(err)}`,
+  });
 });
