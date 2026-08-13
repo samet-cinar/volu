@@ -3,6 +3,44 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.13.0] — 2026-08-13
+
+### Neu — aus einem eigenen Video wird eine eigene Szene
+
+`npm run rekonstruieren -- video.mov --aus szene.ply` führt die ganze Kette aus:
+Bilder aus dem Video, Kameraposen mit COLMAP, Splats mit Brush, verkleinern unter
+25 MiB, Vorschaubild. Auf dem **eigenen Rechner**, ohne Server — passend zum Rest
+des Vorhabens.
+
+Am 13.08. wurde diese Kette einmal von Hand durchgerechnet. Was dabei gelernt
+wurde, steckt jetzt im Werkzeug statt in einer Erinnerung:
+
+- Die Rekonstruktion kommt fast immer **auf dem Kopf** heraus (COLMAP setzt sein
+  eigenes Weltsystem) — deshalb wird standardmäßig gekippt.
+- Ab 400 Bildern wird „jedes mit jedem" zäh; darüber schaltet es selbst auf den
+  Reihenfolge-Abgleich um.
+- Die Bilder werden **gleichmäßig über das ganze Video** verteilt genommen, nicht
+  die ersten n — sonst hat man eine Sekunde Video statt einer Umrundung.
+- Werden weniger als vier Fünftel der Bilder eingeordnet, sagt es das, statt ein
+  lückenhaftes Ergebnis kommentarlos abzuliefern.
+
+**[docs/aufnehmen.md](docs/aufnehmen.md)** ist der wichtigere Teil: das Filmen
+entscheidet mehr als jede Einstellung. Zwei Höhen statt einer, nichts Bewegtes im
+Bild, Belichtung feststellen, in höchster Auflösung — mit der Tabelle, die zeigt,
+dass es die **Bildpunkte** sind und nicht die Rechenzeit.
+
+**Zwei Fehler, beide beim ersten echten Durchlauf gefunden:**
+
+1. Brush wird nach `brush/` entpackt, das Programm darin heißt `brush_app.exe` —
+   die Suche sah nur unter `brush_app/` nach. Jetzt wird jeder Unterordner
+   durchgesehen.
+2. `existsSync` sagt auch zu einem **Verzeichnis** ja. Die Suche hielt deshalb
+   den Ordner `colmap/` für das Programm, und Node versuchte, ein Verzeichnis
+   auszuführen. Die Prüfung heißt jetzt `istDatei` und prüft auch so.
+
+18 Tests für die prüfbaren Teile: Werkzeugsuche, Bildrate, Wahl des Abgleichs,
+Lesen von COLMAPs Bericht.
+
 ## [0.12.0] — 2026-08-13
 
 ### Geändert — die Steuerung ist in drei Teile zerlegt

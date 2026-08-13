@@ -1,0 +1,111 @@
+# Eine eigene Aufnahme machen
+
+Die Rechnung dauert eine halbe Stunde, das Filmen zwei Minuten — und trotzdem
+entscheidet **das Filmen** über das Ergebnis. Alles hier steht, weil es am
+13.08.2026 gemessen wurde, nicht weil es plausibel klingt.
+
+## Die Regeln
+
+**Langsam umrunden, nicht schwenken.** Ein Schwenk vom Stativ liefert keine neuen
+Blickwinkel, sondern dasselbe Bild aus derselben Position. Die Rekonstruktion
+braucht **Parallaxe**: der Vordergrund muss sich gegen den Hintergrund
+verschieben. Also gehen, nicht drehen.
+
+**Zwei Höhen.** Eine einzige Kreisbahn in einer Ebene ist mathematisch ein
+entarteter Fall — alle Kamerapositionen liegen auf einem Kreis, und die Tiefe
+entlang der Blickachse ist dann schlecht bestimmt. Einmal auf Brusthöhe herum,
+einmal etwas höher oder tiefer. Kostet dreißig Sekunden.
+
+**60 bis 120 Sekunden.** Aus einer Minute werden 240 Bilder mit reichlich
+Überlappung. Kürzer wird lückenhaft, viel länger bringt wenig dazu.
+
+**Nichts darf sich bewegen.** Keine Personen im Bild, keine schwankenden Blätter,
+keine laufenden Bildschirme. Die Rechnung setzt eine **starre** Szene voraus;
+alles Bewegte wird zu Schlieren oder verhindert die Posenschätzung ganz. Vier
+Handyvideos auf diesem Rechner scheiterten genau daran: sie zeigten einen
+Monitor mit einer scrollenden Webseite.
+
+**Gleichmäßiges Licht, kein Blitz.** Bewölkter Himmel ist ideal, direkte Sonne
+mit harten Schatten schlecht. Der Schatten gehört sonst zur Textur und wandert
+mit dem Objekt.
+
+**Nicht ganz nah heran.** Der Autofokus pumpt, und die Schärfentiefe wird zu
+gering. Zwei bis drei Meter Abstand, dafür ganz herum.
+
+**Belichtung feststellen.** Auf dem iPhone: auf das Motiv tippen und halten, bis
+„AE/AF-Sperre" erscheint. Sonst ändert sich die Helligkeit während der Umrundung,
+und dieselbe Fläche bekommt zwei verschiedene Farben.
+
+## Was zählt: Bildpunkte
+
+Der Unterschied zwischen einer matschigen und einer guten Rekonstruktion war in
+den Versuchen **nicht** die Rechenzeit, sondern die Menge an Bildpunkten:
+
+| Eingabe                | Bildpunkte gesamt | Ergebnis        |
+| ---------------------- | ----------------- | --------------- |
+| 120 Bilder à 800×600   | 58 Millionen      | 37.899 Splats   |
+| 240 Bilder à 1600×1200 | 461 Millionen     | 381.676 Splats  |
+| 427 Fotos à 8256×5504  | 19,4 Milliarden   | 204.684 Splats¹ |
+
+¹ Die Vorlage-Aufnahme des Kaktus. Weniger Splats als der mittlere Fall, aber
+jeder davon sitzt — dort waren es Einzelfotos aus einer Spiegellosen, keine
+Videobilder.
+
+Länger trainieren half **nicht**: derselbe Datensatz mit 30.000 statt 15.000
+Schritten ergab keine besseren, sondern dünnere Splats.
+
+**Also: in der höchsten Auflösung filmen, die das Handy kann.** 4K statt 1080p
+ist der billigste Qualitätsgewinn, den es gibt.
+
+## Der Befehl
+
+```bash
+npm run rekonstruieren -- --nur-pruefen      # sind alle Werkzeuge da?
+npm run rekonstruieren -- mein-video.mov --aus meine-szene.ply
+```
+
+Was dabei passiert, in fünf Schritten: Bilder aus dem Video, Kameraposen mit
+COLMAP, Splats mit Brush, verkleinern auf unter 25 MiB, Vorschaubild. Auf einer
+RTX 5070 dauert das bei 240 Bildern etwa **eine halbe Stunde**, das meiste davon
+der Abgleich der Bilder untereinander.
+
+Ansehen dann mit `npm run dev` und `/?szene=<Adresse der Datei>` — oder die
+Datei einfach ins Fenster ziehen.
+
+## Werkzeuge
+
+Drei Programme, die nicht im Projekt liegen können (zu groß, fremde Lizenzen):
+
+| Werkzeug | Wofür                    | Woher                                             |
+| -------- | ------------------------ | ------------------------------------------------- |
+| ffmpeg   | Video in Bilder zerlegen | <https://ffmpeg.org/download.html>                |
+| COLMAP   | Kameraposen schätzen     | <https://github.com/colmap/colmap/releases>       |
+| Brush    | Splats rechnen           | <https://github.com/ArthurBrussee/brush/releases> |
+
+COLMAP in der Fassung **mit CUDA** nehmen, sonst dauert der Abgleich Stunden
+statt Minuten. Beide brauchen eine NVIDIA-Karte.
+
+Liegen sie nicht im Suchpfad, genügt ein Ordner:
+
+```bash
+VOLU_WERKZEUGE=D:\werkzeuge npm run rekonstruieren -- video.mov
+```
+
+Oder einzeln, etwa `VOLU_COLMAP=D:\colmap\bin\colmap.exe`.
+
+## Wenn es schiefgeht
+
+**„COLMAP konnte kein Modell bauen."** Fast immer die Aufnahme: zu schnell
+gefilmt, zu wenig Überlappung, oder etwas hat sich bewegt. Nicht an den
+Schaltern drehen, noch einmal filmen.
+
+**Weniger als vier Fünftel der Bilder eingeordnet.** Das Ergebnis wird lückenhaft.
+Meist hilft langsamer gehen und eine zweite Runde auf anderer Höhe.
+
+**Die Szene steht auf dem Kopf.** Der Normalfall, nicht die Ausnahme — COLMAP
+setzt sein eigenes Weltkoordinatensystem. Der Befehl kippt deshalb standardmäßig;
+steht es danach falsch herum, hilft `--kein-kippen`.
+
+**Ein Schleier über der Szene.** Zu viele sehr durchsichtige Splats. Das kommt
+von zu aggressiver Verdichtung; mit weniger Trainingsschritten (`--schritte
+15000`) wird es sauberer, aber auch dünner.

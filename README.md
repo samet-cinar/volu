@@ -73,23 +73,24 @@ wird im Tab gelesen und verlässt das Gerät nicht. Über das Format entscheidet
 
 ## Befehle
 
-| Befehl                      | Zweck                                                               |
-| --------------------------- | ------------------------------------------------------------------- |
-| `npm run dev`               | Entwicklungsserver                                                  |
-| `npm run verify`            | **die ganze Kette**: Format, Linter, Typen, Bau, Tests, Sicherheit  |
-| `npm test`                  | 203 Tests, unter einer Sekunde, ohne Browser                        |
-| `npm run build`             | Typprüfung und Auslieferungsstand nach `dist/`                      |
-| `npm run check:security`    | prüft `dist/` gegen das eigene Sicherheitsversprechen               |
-| `npm run check:grenzen`     | prüft `dist/` gegen die Grenzen der Veröffentlichung                |
-| `npm run deploy`            | veröffentlicht `dist/` (braucht Anmeldung, siehe unten)             |
-| `npm run scene:demo`        | erzeugte Prüfszene neu bauen (nach `pruefung/szenen/`)              |
-| `npm run szene:verkleinern` | echte Aufnahme unter die 25-MiB-Grenze drücken, optional kippen     |
-| `npm run szene:ansehen`     | Szene ohne Browser und ohne Grafikkarte in ein PNG rendern          |
-| `npm run szene:umrundung`   | Umrundung als Bildfolge **und Video**, mit Wahrheit der Kameraposen |
-| `npm run stand`             | Stand-Daten aus Git, Version und Testlauf erzeugen                  |
-| `/stand/`                   | im Entwicklungsserver: **Stand-Bildschirm** mit laufender Szene     |
-| `/pruefung/gpu.html`        | im Entwicklungsserver: Shader gegen Referenz-Renderer messen        |
-| `/pruefung/sortierung.html` | im Entwicklungsserver: Sortierung der Grafikkarte nachrechnen       |
+| Befehl                      | Zweck                                                                   |
+| --------------------------- | ----------------------------------------------------------------------- |
+| `npm run dev`               | Entwicklungsserver                                                      |
+| `npm run verify`            | **die ganze Kette**: Format, Linter, Typen, Bau, Tests, Sicherheit      |
+| `npm test`                  | 221 Tests, unter einer Sekunde, ohne Browser                            |
+| `npm run build`             | Typprüfung und Auslieferungsstand nach `dist/`                          |
+| `npm run check:security`    | prüft `dist/` gegen das eigene Sicherheitsversprechen                   |
+| `npm run check:grenzen`     | prüft `dist/` gegen die Grenzen der Veröffentlichung                    |
+| `npm run deploy`            | veröffentlicht `dist/` (braucht Anmeldung, siehe unten)                 |
+| `npm run scene:demo`        | erzeugte Prüfszene neu bauen (nach `pruefung/szenen/`)                  |
+| `npm run szene:verkleinern` | echte Aufnahme unter die 25-MiB-Grenze drücken, optional kippen         |
+| `npm run szene:ansehen`     | Szene ohne Browser und ohne Grafikkarte in ein PNG rendern              |
+| `npm run szene:umrundung`   | Umrundung als Bildfolge **und Video**, mit Wahrheit der Kameraposen     |
+| `npm run rekonstruieren`    | **eigenes Video → eigene Szene** (siehe [Aufnehmen](docs/aufnehmen.md)) |
+| `npm run stand`             | Stand-Daten aus Git, Version und Testlauf erzeugen                      |
+| `/stand/`                   | im Entwicklungsserver: **Stand-Bildschirm** mit laufender Szene         |
+| `/pruefung/gpu.html`        | im Entwicklungsserver: Shader gegen Referenz-Renderer messen            |
+| `/pruefung/sortierung.html` | im Entwicklungsserver: Sortierung der Grafikkarte nachrechnen           |
 
 ## Steuerung
 
@@ -113,7 +114,7 @@ src/gpu/      Anbindung, Pipeline, Shader, Regler     braucht eine Grafikkarte
 ```
 
 Der Leitgedanke: **alles, was ohne Grafikkarte auskommt, ist eine reine Funktion und hat
-einen Test.** Deshalb laufen 203 Tests in unter einer Sekunde in Node, ganz ohne Browser.
+einen Test.** Deshalb laufen 221 Tests in unter einer Sekunde in Node, ganz ohne Browser.
 Näheres in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Die Aufnahme
@@ -167,9 +168,24 @@ Und weil ein Versprechen ohne Prüfung keines ist: `npm run check:security` läs
 scheitern, sobald ein eingebettetes Skript, eine aufgeweichte Richtlinie oder ein
 Verweis nach draußen auftaucht. Vollständig in [SECURITY.md](SECURITY.md).
 
+## Eine eigene Szene machen
+
+```bash
+npm run rekonstruieren -- --nur-pruefen        # sind alle Werkzeuge da?
+npm run rekonstruieren -- video.mov --aus meine-szene.ply
+```
+
+Video → Bilder → Kameraposen (COLMAP) → Splats (Brush) → verkleinern → VOLU, in
+einem Befehl. Das Filmen entscheidet dabei mehr als jede Einstellung: die Regeln
+und die gemessenen Zahlen dazu stehen in **[docs/aufnehmen.md](docs/aufnehmen.md)**.
+
+Das läuft auf **deinem Rechner**, nicht auf einem Server — passend zum Rest.
+
 ## Was noch nicht drin ist
 
-- Rekonstruktion aus Video (Phase 1 und 2 — der eigentliche Zweck des Ganzen)
+- Rekonstruktion **im Browser** (Phase 2 — der eigentliche Zweck des Ganzen).
+  Auf dem Schreibtisch geht sie schon, siehe oben.
+- Eine teilbare Adresse je Szene und das Einbetten auf fremden Seiten.
 
 ## Lizenz
 
