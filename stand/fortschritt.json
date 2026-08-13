@@ -1,5 +1,5 @@
 {
-  "hinweis": "Von Hand gepflegt. Alles andere in stand.json wird von tools/stand.mjs aus git, package.json und einem Testlauf erzeugt.",
+  "hinweis": "Von Hand gepflegt. Alles andere in stand.json wird von tools/stand.mjs aus git, package.json und einem Testlauf erzeugt. Veroeffentlichen steht bewusst NICHT als offener Punkt: erst fertig bauen, dann Gestaltung, dann Launch.",
   "geraet": "2 Mio. Splats, 73 % Auflösung — bei voller Auflösung 43 Bilder/s",
   "messung": {
     "splats": 2000000,
@@ -117,8 +117,8 @@
   ],
   "offenePunkte": [
     {
-      "text": "Veröffentlichen — braucht Samets Anmeldung bei Cloudflare",
-      "wer": "Samet",
+      "text": "Sortierung auf die Grafikkarte verlegen (ADR 0002) — letzte Architekturschuld aus Phase 0",
+      "wer": "Claude",
       "gewicht": "hoch"
     },
     {
@@ -128,11 +128,6 @@
     },
     {
       "text": "controls.ts teilen — 285 Zeilen, mischt Ereignisse und Kameralogik",
-      "wer": "Claude",
-      "gewicht": "mittel"
-    },
-    {
-      "text": "Sortierung auf die Grafikkarte verlegen (ADR 0002)",
       "wer": "Claude",
       "gewicht": "mittel"
     },
