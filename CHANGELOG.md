@@ -3,6 +3,50 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.10.0] — 2026-08-13
+
+### Geändert — die Sortierung läuft auf der Grafikkarte
+
+Die letzte bewusste Architekturschuld aus Phase 0 ist weg. Bisher lief die
+Tiefensortierung in einem eigenen Thread und ihr Ergebnis hinkte ein bis zwei Bilder
+nach (ADR 0002). Jetzt läuft dieselbe Zählsortierung als Compute-Shader im **selben
+Befehlsblock** wie das Bild — die Reihenfolge gehört damit zu genau diesem Blickwinkel.
+Siehe [ADR 0006](docs/adr/0006-sortierung-auf-der-grafikkarte.md).
+
+Gemessen auf einer RTX 5070:
+
+| Szene                       | vorher           | jetzt                |
+| --------------------------- | ---------------- | -------------------- |
+| 250.000 Splats, 1920×937    | 5,0 ms · 195 B/s | **3,6 ms · 278 B/s** |
+| 2.000.000 Splats, 1920×1080 | 23,2 ms · 43 B/s | 23,3 ms · 42,9 B/s   |
+
+Die 42 % bei 250.000 Splats kommen **nicht** vom schnelleren Sortieren, sondern davon,
+dass die Reihenfolge nicht mehr je Bild als Megabyte zur Grafikkarte übertragen wird.
+Bei zwei Millionen Splats bestimmt die Rasterung die Bildzeit; drei Compute-Durchgänge
+über zwei Millionen Splats kosten dort weniger als eine halbe Millisekunde.
+
+**Der Tiefenbereich kommt jetzt aus der Szenenhülle** statt aus einem eigenen
+Durchgang über alle Splats: die acht Ecken des Quaders in den Kameraraum gerechnet
+umschließen zwangsläufig jeden Splat. Der Bereich wird dadurch bis zu √3 weiter als
+nötig — hergeleitet und in `test/tiefenbereich.test.ts` festgehalten.
+
+### Neu
+
+- `/pruefung/sortierung.html` rechnet das Ergebnis der Grafikkarte nach: Permutation,
+  Ordnung nach Tiefe und gleiche Tiefe an gleicher Stelle wie beim Hauptprozessor, aus
+  vier Blickwinkeln. **Sie hat beim ersten Lauf sofort einen Fehler gefunden**:
+  `layout: 'auto'` leitet das Bindungslayout aus dem ab, was ein Durchgang tatsächlich
+  anfasst — der Präfix-Durchgang bekam ein Layout mit einer einzigen Bindung. Das
+  Layout wird jetzt von Hand angegeben.
+- Zwei zusätzliche Shader-Prüfungen ohne Grafikkarte: die drei Compute-Einstiegspunkte
+  samt Bindungen, und die Größe des Uniform-Blocks (32 Byte) — dieselbe stumme Falle,
+  die dieses Projekt schon einmal ein schwarzes Bild gekostet hat.
+
+### Entfernt
+
+- `src/scene/sorter.ts` und `src/scene/sorter.worker.ts`. `sortByDepth` bleibt: der
+  Referenz-Renderer braucht es, und es ist der Prüfstein für die neue Fassung.
+
 ## [0.9.0] — 2026-08-13
 
 ### Neu — die Kette für Phase 1 einmal ganz durchgerechnet

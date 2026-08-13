@@ -1,7 +1,7 @@
 import type { GpuContext } from './device';
 import type { SplatScene } from '../scene/types';
-import { type CameraState, viewProjection, viewMatrix, eyeOf } from '../camera/camera';
-import { createSorter, type Sorter } from '../scene/sorter';
+import { type CameraState, viewProjection, viewMatrix, eyeOf, boundsOf } from '../camera/camera';
+import { createGpuSortierung, type GpuSortierung } from './sortierung';
 import { createGovernor, type Governor } from './governor';
 import splatsWGSL from './shaders/splats.wgsl?raw';
 import { UNIFORM_FLOATS } from './uniformLayout';
@@ -125,7 +125,17 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
     ],
   });
 
-  const sorter: Sorter = createSorter(scene.positions, scene.count);
+  // Einmal exakt, nicht als Stichprobe: aus diesem Quader leitet die Sortierung
+  // je Bild ihren Tiefenbereich ab. Eine zu enge Hülle würde alle Ausreißer in
+  // die Randfächer drücken und dort die Ordnung verlieren.
+  const huelle = boundsOf(scene.positions, scene.count, scene.count);
+  const sortierung: GpuSortierung = createGpuSortierung(
+    device,
+    buffers.positions,
+    buffers.order,
+    scene.count,
+    huelle,
+  );
   const governor: Governor = createGovernor();
 
   let cssWidth = Math.max(1, canvas.clientWidth || canvas.width);
@@ -161,13 +171,6 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
     applySize();
 
     const view = viewMatrix(camera);
-    sorter.request(view);
-
-    const fresh = sorter.take();
-    if (fresh) {
-      device.queue.writeBuffer(buffers.order, 0, fresh);
-      sorter.recycle(fresh);
-    }
 
     // Brennweite in Bildpunkten. Bildpunkte sind quadratisch, deshalb
     // ist fx gleich fy.
@@ -189,6 +192,11 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
 
     const texture = context.getCurrentTexture();
     const encoder = device.createCommandEncoder();
+
+    // Erst sortieren, dann zeichnen — im selben Block. Dadurch gehört die
+    // Reihenfolge zu genau diesem Blickwinkel.
+    sortierung.sortiere(encoder, view);
+
     const pass = encoder.beginRenderPass({
       colorAttachments: [
         {
@@ -243,7 +251,7 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
 
     destroy(): void {
       destroyed = true;
-      sorter.dispose();
+      sortierung.destroy();
       for (const buffer of Object.values(buffers)) buffer.destroy();
       uniformBuffer.destroy();
     },

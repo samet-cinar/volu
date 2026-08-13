@@ -25,9 +25,10 @@ eigene Inhaltsrichtlinie.
 
 **Grenzkosten pro Besucher: null.** Auch bei hunderttausend an einem Tag.
 
-Gemessen am 13.08.2026: **250.000 Splats bei rund 195 Bildern pro Sekunde**.
-Bei **zwei Millionen** Splats sind es 43 Bilder/s in voller Auflösung und 66 bei
-73 % — dorthin regelt die Lastregelung von selbst.
+Gemessen am 13.08.2026: **250.000 Splats bei 278 Bildern pro Sekunde**.
+Bei **zwei Millionen** Splats sind es 43 Bilder/s in voller Auflösung — dorthin, wo
+es reicht, regelt die Lastregelung von selbst. Sortiert wird auf der Grafikkarte, im
+selben Befehlsblock wie das Bild ([ADR 0006](docs/adr/0006-sortierung-auf-der-grafikkarte.md)).
 
 > **Stand:** Phase 0. Der Renderer zeigt fertige Aufnahmen. Die Rekonstruktion aus einem
 > Handyvideo ist Phase 1 und 2 und noch nicht gebaut.
@@ -76,7 +77,7 @@ wird im Tab gelesen und verlässt das Gerät nicht. Über das Format entscheidet
 | --------------------------- | ------------------------------------------------------------------- |
 | `npm run dev`               | Entwicklungsserver                                                  |
 | `npm run verify`            | **die ganze Kette**: Format, Linter, Typen, Bau, Tests, Sicherheit  |
-| `npm test`                  | 161 Tests, unter einer Sekunde, ohne Browser                        |
+| `npm test`                  | 170 Tests, unter einer Sekunde, ohne Browser                        |
 | `npm run build`             | Typprüfung und Auslieferungsstand nach `dist/`                      |
 | `npm run check:security`    | prüft `dist/` gegen das eigene Sicherheitsversprechen               |
 | `npm run check:grenzen`     | prüft `dist/` gegen die Grenzen der Veröffentlichung                |
@@ -88,6 +89,7 @@ wird im Tab gelesen und verlässt das Gerät nicht. Über das Format entscheidet
 | `npm run stand`             | Stand-Daten aus Git, Version und Testlauf erzeugen                  |
 | `/stand/`                   | im Entwicklungsserver: **Stand-Bildschirm** mit laufender Szene     |
 | `/pruefung/gpu.html`        | im Entwicklungsserver: Shader gegen Referenz-Renderer messen        |
+| `/pruefung/sortierung.html` | im Entwicklungsserver: Sortierung der Grafikkarte nachrechnen       |
 
 ## Steuerung
 
@@ -111,7 +113,7 @@ src/gpu/      Anbindung, Pipeline, Shader, Regler     braucht eine Grafikkarte
 ```
 
 Der Leitgedanke: **alles, was ohne Grafikkarte auskommt, ist eine reine Funktion und hat
-einen Test.** Deshalb laufen 161 Tests in unter einer Sekunde in Node, ganz ohne Browser.
+einen Test.** Deshalb laufen 170 Tests in unter einer Sekunde in Node, ganz ohne Browser.
 Näheres in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Die Aufnahme
@@ -168,7 +170,6 @@ Verweis nach draußen auftaucht. Vollständig in [SECURITY.md](SECURITY.md).
 ## Was noch nicht drin ist
 
 - Rekonstruktion aus Video (Phase 1 und 2 — der eigentliche Zweck des Ganzen)
-- Sortierung auf der Grafikkarte (heute im Thread, siehe ADR 0002)
 - Stufenweises Nachladen sehr großer Szenen
 
 ## Lizenz

@@ -1,11 +1,11 @@
 {
   "hinweis": "Von Hand gepflegt. Alles andere in stand.json wird von tools/stand.mjs aus git, package.json und einem Testlauf erzeugt. Veroeffentlichen steht bewusst NICHT als offener Punkt: erst fertig bauen, dann Gestaltung, dann Launch.",
-  "geraet": "2 Mio. Splats, 73 % Auflösung — bei voller Auflösung 43 Bilder/s",
+  "geraet": "250.000 Splats bei 278 Bildern/s — 2 Mio. bei 43",
   "messung": {
-    "splats": 2000000,
-    "fps": 66,
-    "bildzeitMs": 15.1,
-    "aufloesung": "1408×792",
+    "splats": 250000,
+    "fps": 278,
+    "bildzeitMs": 3.6,
+    "aufloesung": "1920×937",
     "shGrad": 1
   },
   "phasen": [
@@ -73,6 +73,10 @@
         {
           "text": "Echte Aufnahme unter CC0 eingebunden (Kaktus, 204.684 Splats)",
           "fertig": true
+        },
+        {
+          "text": "Sortierung auf der Grafikkarte, im selben Befehlsblock (ADR 0006)",
+          "fertig": true
         }
       ]
     },
@@ -116,11 +120,6 @@
     }
   ],
   "offenePunkte": [
-    {
-      "text": "Sortierung auf die Grafikkarte verlegen (ADR 0002) — letzte Architekturschuld aus Phase 0",
-      "wer": "Claude",
-      "gewicht": "hoch"
-    },
     {
       "text": "Name und .ai-Domain endgültig festlegen",
       "wer": "Samet",

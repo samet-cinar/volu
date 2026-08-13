@@ -63,4 +63,37 @@ describe('WGSL-Shader', () => {
         'WebGPU meldet das nicht — das Bild bliebe einfach schwarz.',
     ).toBe(UNIFORM_BYTES);
   });
+
+  it('sortierung.wgsl hat die drei Durchgänge und passende Bindungen', () => {
+    const reflect = new WgslReflect(readFileSync(join(shaderDir, 'sortierung.wgsl'), 'utf8'));
+
+    const namen = reflect.entry.compute.map((e) => e.name);
+    expect(namen).toContain('zaehlen');
+    expect(namen).toContain('praefix');
+    expect(namen).toContain('streuen');
+
+    const bindungen = [...reflect.uniforms, ...reflect.storage].map((r) => r.binding).sort();
+    expect(bindungen).toEqual([0, 1, 2, 3]);
+  });
+
+  it('der Par-Block der Sortierung ist genau 32 Byte groß', () => {
+    // Dieselbe Falle wie oben, an einer zweiten Stelle: `sortierung.ts` legt
+    // einen ArrayBuffer mit 32 Byte an. Wächst die Struktur im Shader, ohne
+    // dass die Zahl mitwandert, bleibt das Bild wieder stumm falsch.
+    const reflect = new WgslReflect(readFileSync(join(shaderDir, 'sortierung.wgsl'), 'utf8'));
+    const par = reflect.uniforms.find((u) => u.name === 'par');
+    expect(par, 'Der Uniform-Block "par" fehlt im Shader').toBeDefined();
+    expect(par?.type.size).toBe(32);
+  });
+
+  it('die Arbeitsgruppengröße im Shader stimmt mit der in sortierung.ts überein', () => {
+    // Der Shader teilt die 65.536 Fächer in 256 Blöcke à 256. Beides steht
+    // fest verdrahtet im Shader; `sortierung.ts` rechnet mit derselben 256
+    // die Anzahl der Arbeitsgruppen aus. Ein Auseinanderlaufen wäre nicht
+    // sichtbar, sondern würde stillschweigend Splats auslassen.
+    const quelle = readFileSync(join(shaderDir, 'sortierung.wgsl'), 'utf8');
+    const groessen = [...quelle.matchAll(/@workgroup_size\((\d+)\)/g)].map((m) => Number(m[1]));
+    expect(groessen.length).toBe(3);
+    expect(new Set(groessen)).toEqual(new Set([256]));
+  });
 });

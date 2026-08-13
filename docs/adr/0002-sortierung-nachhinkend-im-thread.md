@@ -1,6 +1,6 @@
 # ADR 0002 — Sortierung läuft nachhinkend in einem eigenen Thread
 
-**Datum:** 2026-08-12 · **Zustand:** angenommen
+**Datum:** 2026-08-12 · **Zustand:** abgelöst durch [ADR 0006](0006-sortierung-auf-der-grafikkarte.md) am 13.08.2026
 
 ## Lage
 
@@ -44,3 +44,11 @@ eines Splats.
 - **Offen:** Weg 2 (Grafikkarte) bleibt der schnellere. Falls die Sortierung je zum
   Engpass wird, ist die Schnittstelle bereits so geschnitten, dass sie sich austauschen
   lässt — und die vorhandene Fassung wird dann zum Prüfstein für die neue.
+
+## Nachtrag, 13.08.2026
+
+So gekommen, und schneller als gedacht: Weg 2 steht seit dem 13.08. und ist in
+[ADR 0006](0006-sortierung-auf-der-grafikkarte.md) beschrieben. Der Auslöser war nicht
+die Bildrate, sondern das Nachhinken selbst — ein bekannter Fehler im Fundament wird
+teurer, je mehr darauf steht. `sortByDepth` bleibt als Prüfstein und für den
+Referenz-Renderer erhalten, genau wie hier vorgesehen.
