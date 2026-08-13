@@ -61,7 +61,7 @@ npm ci
 npm run dev
 ```
 
-Die Aufnahme liegt im Projekt (`public/scene.ply`, 18 MiB) — ein frischer Klon zeigt
+Die Aufnahme liegt im Projekt (`public/scene.ply`, 24 MiB) — ein frischer Klon zeigt
 sofort etwas Echtes. Ihre Herkunft steht unter [Die Aufnahme](#die-aufnahme).
 
 Voraussetzung: Node ≥ 20.19 und ein Browser mit WebGPU (Chrome, Edge, Firefox oder
@@ -129,9 +129,12 @@ diesem README und als Kommentar im Dateikopf der `.ply`.
 
 Zwei Eingriffe, beide nachvollziehbar im Kopf der Datei:
 
-- **Grad der Kugelflächenfunktionen von 3 auf 1** — 46,1 MiB werden zu 18,0 MiB, ohne
-  einen einzigen Splat zu verlieren. Die Farbe ändert sich weiterhin mit dem Blickwinkel,
-  nur feiner abgestuft.
+- **Kugelflächenfunktionen entfernt** — aus 101,8 MiB werden 24,0 MiB, und von 452.451
+  Splats bleiben **449.377**. Die Farbe wandert dadurch nicht mehr mit dem Blickwinkel.
+  Das war eine gemessene Entscheidung, keine bequeme: bei gleicher Dateigröße lagen
+  449.377 Splats **ohne** Glanz näher an der bestmöglichen Fassung (452.451 Splats mit
+  Glanz, 39,7 MiB) als 273.533 Splats **mit** Glanz — größte Abweichung 31 gegen 96 von 255. Auf mattem Ton und wolligen Stacheln trägt der Blickwinkel wenig bei, die Anzahl
+  dagegen viel.
 - **Um 180 Grad gekippt** — die Aufnahme kam auf dem Kopf aus Postshot: Topf oben,
   Pflanze unten. Mitgedreht werden Lage, Drehung **und** Kugelflächenfunktionen; ein
   Bildvergleich in `test/verkleinern.test.ts` beweist es.

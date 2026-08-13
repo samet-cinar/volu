@@ -3,6 +3,36 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.14.0] — 2026-08-14
+
+### Geändert — die Aufnahme auf der Startseite ist doppelt so dicht
+
+Nah herangezoomt war sie unscharf: wattige Stacheln, matschige Erdkörner. Der Grund
+war eine Entscheidung vom Vortag, kein Fehler — die CC0-Sammlung enthält **sechs**
+Fassungen derselben Szene (142k bis 2 Mio. Splats), und gewählt war die zweitkleinste,
+weil sie mit Kugelflächenfunktionen Grad 1 unter die 25-MiB-Grenze passte.
+
+Bei gleicher Dateigröße standen zwei Wege offen. Gemessen wurde gegen die
+**bestmögliche** Fassung — alle 452.451 Splats bei Grad 1, 39,7 MiB, zu groß zum
+Veröffentlichen — bei gleicher Kamera, nah herangezoomt:
+
+| Fassung                       | Splats  | größte Abweichung |
+| ----------------------------- | ------- | ----------------- |
+| bisher (aus dem 209k-Modell)  | 204.684 | 53 von 255        |
+| **449.377 Splats ohne Glanz** | 449.377 | **31 von 255**    |
+| 273.533 Splats mit Glanz      | 273.533 | 96 von 255        |
+
+Die Wahl ist damit eindeutig, und sie ist die unerwartete: **ohne** blickwinkel­abhängige
+Farbe, dafür mit doppelt so vielen Splats. Auf mattem Ton und wolligen Stacheln trägt der
+Blickwinkel wenig bei, die Anzahl dagegen viel.
+
+Der mittlere Abstand taugte hier **nicht** als Urteil und wurde verworfen: die alte
+Fassung stammt aus einem eigenen Trainingslauf, ist also keine Teilmenge der dichten —
+der Mittelwert misst dann nur „sieht insgesamt ähnlich aus", nicht die Güte im Detail.
+
+Die Erklärtafel sagt jetzt, warum die Farbe hier **nicht** mit dem Blickwinkel wandert,
+statt zu behaupten, dass sie es tut.
+
 ## [0.13.0] — 2026-08-13
 
 ### Behoben — drei Fehler, die erst der vollständige Durchlauf zeigte

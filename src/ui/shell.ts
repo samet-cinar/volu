@@ -98,12 +98,18 @@ const ABOUT_HTML = `
     über WebGPU. Die Reihenfolge wird nebenher in einem zweiten Rechenweg sortiert, damit die
     Bildrate nie an der Sortierung hängt.
   </p>
-  <h3>Warum sich die Farbe beim Drehen ändert</h3>
+  <h3>Warum die Farbe hier nicht mit dem Blickwinkel wandert</h3>
   <p>
-    Jeder Splat trägt neben seiner Grundfarbe <strong>Kugelflächenfunktionen</strong> —
-    Koeffizienten, aus denen sich für jede Blickrichtung eine eigene Farbe ergibt. Deshalb
-    wandern Glanzlichter mit, statt aufgemalt zu sein. Der Grad steht in den Messwerten;
-    das <code>.splat</code>-Format kennt sie nicht und bleibt deshalb flach.
+    Ein Splat kann neben seiner Grundfarbe <strong>Kugelflächenfunktionen</strong> tragen —
+    Koeffizienten, aus denen sich für jede Blickrichtung eine eigene Farbe ergibt. Dann
+    wandern Glanzlichter mit, statt aufgemalt zu sein. Der Renderer kann das bis Grad 3;
+    was eine Aufnahme mitbringt, steht in den Messwerten unter <em>Glanz</em>.
+  </p>
+  <p>
+    Diese Aufnahme ist bewusst <strong>flach</strong>. Der Platz reichte für beides nicht,
+    und gemessen war die Wahl eindeutig: mit doppelt so vielen Splats und ohne Glanz liegt
+    das Bild näher an der bestmöglichen Fassung als umgekehrt. Auf mattem Ton und wolligen
+    Stacheln trägt der Blickwinkel eben wenig bei.
   </p>
   <h3>Was hier nicht passiert</h3>
   <p>
@@ -125,8 +131,9 @@ const ABOUT_HTML = `
     427 Fotos mit einer Nikon Z7II, gerechnet mit Postshot. Veröffentlicht unter
     <strong>CC0</strong> — die Namensnennung ist nicht verlangt, sondern erbeten:
     <a href="https://www.steam-studio.jp" rel="noreferrer external">steam-studio.jp</a>.
-    Wir haben sie nur verkleinert: von 46 auf 18 MiB, indem der Grad der
-    Kugelflächenfunktionen von 3 auf 1 gesenkt wurde. Alle 204.684 Splats sind noch da.
+    Wir haben sie nur verkleinert: von 102 auf 24 MiB, indem die Kugelflächenfunktionen
+    entfielen. <strong>449.377 der 452.451 Splats</strong> sind noch da; weggefallen sind
+    die 3.074 mit der geringsten sichtbaren Wirkung.
   </p>
 `;
 
