@@ -129,6 +129,16 @@
   ],
   "offenePunkte": [
     {
+      "text": "Ausreißer beschneiden: eine Rekonstruktion mit weit versprengten Splats macht jede Bildeinstellung unbrauchbar",
+      "wer": "Claude",
+      "gewicht": "mittel"
+    },
+    {
+      "text": "Innenräume lassen sich nicht ansehen — frameScene stellt die Kamera immer AUSSERHALB und zeigt die Hülle. Bei einem Raum steht man drin.",
+      "wer": "Claude",
+      "gewicht": "hoch"
+    },
+    {
       "text": "Name und .ai-Domain endgültig festlegen",
       "wer": "Samet",
       "gewicht": "hoch"

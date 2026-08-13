@@ -97,13 +97,19 @@ export async function loadScene(
   }
 
   const total = pruefeAntwort(url, response);
-  const reader = response.body?.getReader();
 
-  if (!reader || total <= 0 || !onTeil) {
+  // Den Leser erst holen, wenn wirklich stufenweise gelesen wird: `getReader()`
+  // **sperrt** den Körper der Antwort, und `arrayBuffer()` scheitert danach mit
+  // „body stream is locked". Genau so war es kurz kaputt — jede Stelle ohne
+  // Fortschritts-Rückruf lief in den Rückfallweg und damit in den Fehler.
+  const koerper = response.body;
+  if (!onTeil || total <= 0 || !koerper) {
     const buffer = await response.arrayBuffer();
     onProgress(1);
     return parseInWorker(buffer, url);
   }
+  const melde = onTeil;
+  const reader = koerper.getReader();
 
   const worker = neuerWorker();
   let scene: SplatScene | null = null as SplatScene | null;
@@ -134,7 +140,7 @@ export async function loadScene(
         scene.colors.set(teil.colors, von * 3);
         if (teil.sh.length > 0) scene.sh.set(teil.sh, von * (teil.sh.length / teil.count));
         bereit = bis;
-        onTeil({ anteil: Math.min(1, empfangen / total), scene, bereit, von, bis });
+        melde({ anteil: Math.min(1, empfangen / total), scene, bereit, von, bis });
         return;
       }
       if (antwort.kind === 'fertig' || antwort.kind === 'keinStrom') resolve();
