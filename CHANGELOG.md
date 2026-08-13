@@ -3,6 +3,21 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.5.1] — 2026-08-13
+
+### Neu
+
+- **Stand-Bildschirm** unter `/stand/` im Entwicklungsserver: Fortschritt je Phase,
+  gemessene Zahlen, offene Punkte mit Zuständigkeit, die letzten Commits — und die
+  **laufende Szene** gleich daneben im Rahmen. Die Seite lädt sich alle fünf
+  Sekunden neu.
+- `npm run stand` erzeugt die Daten dafür aus Git, `package.json` und einem echten
+  Testlauf. Nur was sich nicht messen lässt (Phasen, offene Punkte), steht von Hand
+  in `stand/fortschritt.json`.
+
+Wie die Prüfseite liegt auch der Stand-Bildschirm außerhalb des Auslieferungsstandes:
+`dist/` enthält acht Dateien, keine davon gehört dazu.
+
 ## [0.5.0] — 2026-08-13
 
 ### Neu

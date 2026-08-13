@@ -1,6 +1,6 @@
 {
   "name": "volu",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "private": true,
   "type": "module",
   "description": "Begehbare 3D-Aufnahmen im Browser — gerechnet auf dem Gerät des Besuchers, ohne Upload und ohne Konto.",
@@ -20,6 +20,7 @@
     "format:check": "prettier --check .",
     "check:security": "node scripts/check-security.mjs",
     "scene:demo": "node tools/make-demo-scene.mjs",
+    "stand": "node tools/stand.mjs",
     "verify": "npm run format:check && npm run lint && npm run build && npm run test && npm run check:security"
   },
   "devDependencies": {

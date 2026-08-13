@@ -8,3 +8,6 @@ public/scene.ply
 .impeccable/
 test/fixtures/*.splat
 public/*.splat
+
+stand/stand.json
+stand/.vitest.json

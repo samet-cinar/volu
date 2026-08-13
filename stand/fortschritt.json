@@ -1,0 +1,81 @@
+{
+  "hinweis": "Von Hand gepflegt. Alles andere in stand.json wird von tools/stand.mjs aus git, package.json und einem Testlauf erzeugt.",
+  "geraet": "Erste Messung auf echter Hardware am 13.08.2026",
+  "messung": {
+    "splats": 250000,
+    "fps": 195,
+    "bildzeitMs": 5.0,
+    "aufloesung": "1920×937",
+    "shGrad": 1
+  },
+  "phasen": [
+    {
+      "name": "Phase 0 — Renderer",
+      "zustand": "fertig",
+      "beschreibung": "Fertige Aufnahmen anzeigen, ohne Server und ohne Konto.",
+      "schritte": [
+        { "text": "Gerüst, WebGPU-Anbindung, Fehlerzustände", "fertig": true },
+        { "text": "Mathematik: Matrizen, Kamera, Kovarianz", "fertig": true },
+        { "text": "Dateiformate .ply und .splat", "fertig": true },
+        { "text": "Echte Gauss-Splat-Rasterung", "fertig": true },
+        { "text": "Tiefensortierung im Hintergrund", "fertig": true },
+        { "text": "Kugelflächenfunktionen bis Grad 3", "fertig": true },
+        { "text": "Lastregelung und Messwerte", "fertig": true },
+        { "text": "Steuerung: Maus, Finger, Tastatur", "fertig": true },
+        { "text": "Marke, Oberfläche, Erklärtafel", "fertig": true },
+        { "text": "Härtung: Richtlinie, Grenzwerte, Prüfskript", "fertig": true },
+        { "text": "Referenz-Renderer und Vergleichsbild", "fertig": true },
+        { "text": "Gleichheitsprüfung Shader gegen Referenz", "fertig": true },
+        { "text": "Auf echter Grafikkarte bestätigt", "fertig": true }
+      ]
+    },
+    {
+      "name": "Phase 1 — Produkt mit Server-Rechnung",
+      "zustand": "offen",
+      "beschreibung": "Video hochladen, Szene zurückbekommen, Link teilen. Verkaufbar, aber noch nicht magisch.",
+      "schritte": [
+        { "text": "Rekonstruktion serverseitig anbinden", "fertig": false },
+        { "text": "Szenenseite mit teilbarer Adresse", "fertig": false },
+        { "text": "Einbetten für fremde Webseiten", "fertig": false }
+      ]
+    },
+    {
+      "name": "Phase 2 — Rechnen im Browser",
+      "zustand": "offen",
+      "beschreibung": "Der eigentliche Zweck: das Modell schrumpfen, bis es auf dem Gerät läuft.",
+      "schritte": [
+        { "text": "Lehrer-Modell auswählen und messen", "fertig": false },
+        { "text": "Destillation auf Browser-Größe", "fertig": false },
+        { "text": "Modell-Laufzeit auf WebGPU", "fertig": false }
+      ]
+    }
+  ],
+  "offenePunkte": [
+    {
+      "text": "Veröffentlichen — braucht Samets Anmeldung bei Cloudflare",
+      "wer": "Samet",
+      "gewicht": "hoch"
+    },
+    { "text": "Name und .ai-Domain endgültig festlegen", "wer": "Samet", "gewicht": "hoch" },
+    {
+      "text": "Echte Beispielszene mit geklärter Herkunft und Lizenz",
+      "wer": "Samet",
+      "gewicht": "mittel"
+    },
+    {
+      "text": "controls.ts teilen — 285 Zeilen, mischt Ereignisse und Kameralogik",
+      "wer": "Claude",
+      "gewicht": "mittel"
+    },
+    {
+      "text": "Sortierung auf die Grafikkarte verlegen (ADR 0002)",
+      "wer": "Claude",
+      "gewicht": "mittel"
+    },
+    {
+      "text": "Stufenweises Nachladen für sehr große Szenen",
+      "wer": "Claude",
+      "gewicht": "niedrig"
+    }
+  ]
+}

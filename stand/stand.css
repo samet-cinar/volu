@@ -1,0 +1,447 @@
+/*
+ * Stand-Bildschirm.
+ *
+ * Dieselbe Farbwelt wie die Anwendung, damit es zusammengehört — aber ein
+ * anderer Zweck: hier wird gelesen, nicht bedient. Deshalb ruhigere Flächen,
+ * mehr Weißraum und Zahlen in Festbreitenschrift, damit Spalten stehen.
+ *
+ * Nur für den Entwicklungsserver; nichts davon liegt im Auslieferungsstand.
+ */
+
+:root {
+  --ground: #0b0e14;
+  --surface: #131822;
+  --surface-2: #1a212d;
+  --line: rgba(255, 255, 255, 0.09);
+  --line-strong: rgba(255, 255, 255, 0.18);
+
+  --ink: #e8ecf4;
+  --ink-dim: #97a0b2;
+  --ink-faint: #6a7385;
+
+  --accent: #e8a44e;
+  --accent-dim: rgba(232, 164, 78, 0.14);
+  --good: #6fbe8c;
+  --good-dim: rgba(111, 190, 140, 0.14);
+  --offen: #6a7385;
+
+  --font-ui: 'Segoe UI Variable Text', -apple-system, 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'Cascadia Mono', ui-monospace, Consolas, 'SF Mono', monospace;
+
+  --radius: 4px;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+#app {
+  max-width: 84rem;
+  margin: 0 auto;
+  padding: 1.6rem 1.4rem 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+}
+
+/* ---------- Kopf ---------- */
+
+header {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding-bottom: 1.1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+header h1 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 650;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+header .anspruch {
+  color: var(--ink-faint);
+  font-size: 0.86rem;
+}
+
+header .rechts {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  font-size: 0.76rem;
+  color: var(--ink-faint);
+}
+
+.puls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--good);
+}
+
+.puls::before {
+  content: '';
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 50%;
+  background: var(--good);
+  animation: atmen 2.4s ease-in-out infinite;
+}
+
+@keyframes atmen {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+
+/* ---------- Raster ---------- */
+
+.spalten {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1.4rem;
+  align-items: start;
+}
+
+@media (max-width: 62rem) {
+  .spalten {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.spalte {
+  display: flex;
+  flex-direction: column;
+  gap: 1.4rem;
+  min-width: 0;
+}
+
+.karte {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 1.1rem 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.karte > h2 {
+  margin: 0;
+  font-size: 0.7rem;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  font-weight: 650;
+}
+
+/* ---------- Zahlen ---------- */
+
+.zahlen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr));
+  gap: 0.7rem;
+}
+
+.zahl {
+  background: var(--surface-2);
+  border-radius: var(--radius);
+  padding: 0.7rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.zahl b {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.zahl span {
+  font-size: 0.66rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+}
+
+.zahl[data-ton='gut'] b {
+  color: var(--good);
+}
+
+.zahl[data-ton='akzent'] b {
+  color: var(--accent);
+}
+
+/* ---------- Fortschritt ---------- */
+
+.balken {
+  height: 6px;
+  background: var(--surface-2);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.balken i {
+  display: block;
+  height: 100%;
+  width: 100%;
+  transform-origin: left center;
+  background: var(--accent);
+  transition: transform 0.4s ease;
+}
+
+.balken.fertig i {
+  background: var(--good);
+}
+
+.phase {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.9rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.phase:first-of-type {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.phase .kopf {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+}
+
+.phase h3 {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 620;
+}
+
+.phase .anteil {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+}
+
+.phase p {
+  margin: 0;
+  font-size: 0.83rem;
+  color: var(--ink-dim);
+}
+
+.marke {
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  padding: 0.12rem 0.42rem;
+  border-radius: 2px;
+}
+
+.marke[data-zustand='fertig'] {
+  color: var(--good);
+  background: var(--good-dim);
+}
+
+.marke[data-zustand='offen'] {
+  color: var(--ink-faint);
+  background: var(--surface-2);
+}
+
+ul.schritte {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.18rem 1rem;
+  font-size: 0.83rem;
+}
+
+ul.schritte li {
+  display: grid;
+  grid-template-columns: 1.1rem 1fr;
+  gap: 0.4rem;
+  color: var(--ink-dim);
+}
+
+ul.schritte li[data-fertig='true'] {
+  color: var(--ink);
+}
+
+ul.schritte li::before {
+  content: '○';
+  color: var(--offen);
+}
+
+ul.schritte li[data-fertig='true']::before {
+  content: '●';
+  color: var(--good);
+}
+
+/* ---------- Offene Punkte ---------- */
+
+ul.punkte {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+ul.punkte li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.7rem;
+  padding: 0.55rem 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.87rem;
+  color: var(--ink-dim);
+}
+
+ul.punkte li:first-child {
+  border-top: 0;
+}
+
+.wer {
+  font-size: 0.62rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 0.1rem 0.4rem;
+  border-radius: 2px;
+  flex: none;
+}
+
+.wer[data-wer='Samet'] {
+  color: var(--accent);
+  background: var(--accent-dim);
+}
+
+.wer[data-wer='Claude'] {
+  color: var(--ink-faint);
+  background: var(--surface-2);
+}
+
+/* ---------- 3D ---------- */
+
+.buehne {
+  padding: 0;
+  overflow: hidden;
+}
+
+.buehne .rahmen {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background: #0b0e14;
+}
+
+.buehne iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.buehne figcaption {
+  padding: 0.7rem 1.2rem 0.9rem;
+  font-size: 0.78rem;
+  color: var(--ink-faint);
+  border-top: 1px solid var(--line);
+}
+
+.buehne figcaption b {
+  color: var(--ink-dim);
+  font-weight: 600;
+}
+
+/* ---------- Commits ---------- */
+
+ol.commits {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+ol.commits li {
+  display: grid;
+  grid-template-columns: 4.6rem 1fr auto;
+  gap: 0.8rem;
+  align-items: baseline;
+  padding: 0.42rem 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.83rem;
+}
+
+ol.commits li:first-child {
+  border-top: 0;
+}
+
+ol.commits .kurz {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--accent);
+}
+
+ol.commits .betreff {
+  color: var(--ink-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+ol.commits .wann {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-faint);
+  white-space: nowrap;
+}
+
+footer {
+  color: var(--ink-faint);
+  font-size: 0.76rem;
+  border-top: 1px solid var(--line);
+  padding-top: 0.9rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
