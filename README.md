@@ -37,12 +37,21 @@ Bei **zwei Millionen** Splats sind es 43 Bilder/s in voller Auflösung und 66 be
 Splats im Browser **anzuzeigen** ist gelöstes Gebiet — SuperSplat, Gauzilla und andere
 tun das seit Jahren, quelloffen und gut.
 
-Splats **auszurechnen** macht 2026 jedes bekannte Werkzeug auf einem Server: Room360,
-vid2scene, Pocket 3D AI, Pixal3D — alle laden das Video hoch. Dort liegt die Lücke, und
-sie hat eine schöne Folge: rechnet das Gerät des Besuchers, kostet Reichweite nichts.
+Splats **auszurechnen** macht fast jedes bekannte Werkzeug auf einem Server: Room360,
+vid2scene, Pocket 3D AI, Pixal3D — alle laden das Video hoch.
 
-Die vollständige Begründung samt Belegen steht in
-`docs/superpowers/specs/2026-08-12-splat-renderer-design.md`.
+Fast jedes. [Brush](https://github.com/ArthurBrussee/brush) trainiert Splats bereits im
+Browser, quelloffen und gut. **Aber es braucht fertige Kameraposen und frisst kein
+Video.** Genau dort liegt die Lücke, und sie ist damit schärfer als anfangs gedacht:
+
+| Schritt                                     | Zustand                                  |
+| ------------------------------------------- | ---------------------------------------- |
+| Video → Kameraposen (Struktur aus Bewegung) | **offen** — hier liegt die Wette         |
+| Posen → Splats (Optimierung)                | **gelöst** — Brush, im Browser lauffähig |
+
+Rechnet das Gerät des Besuchers, kostet Reichweite nichts. Die Begründung steht in
+`docs/superpowers/specs/2026-08-12-splat-renderer-design.md`, die Korrektur daran in
+[ADR 0005](docs/adr/0005-die-luecke-ist-die-posenschaetzung.md).
 
 ## Loslegen
 
@@ -63,21 +72,22 @@ wird im Tab gelesen und verlässt das Gerät nicht. Über das Format entscheidet
 
 ## Befehle
 
-| Befehl                      | Zweck                                                              |
-| --------------------------- | ------------------------------------------------------------------ |
-| `npm run dev`               | Entwicklungsserver                                                 |
-| `npm run verify`            | **die ganze Kette**: Format, Linter, Typen, Bau, Tests, Sicherheit |
-| `npm test`                  | 161 Tests, unter einer Sekunde, ohne Browser                       |
-| `npm run build`             | Typprüfung und Auslieferungsstand nach `dist/`                     |
-| `npm run check:security`    | prüft `dist/` gegen das eigene Sicherheitsversprechen              |
-| `npm run check:grenzen`     | prüft `dist/` gegen die Grenzen der Veröffentlichung               |
-| `npm run deploy`            | veröffentlicht `dist/` (braucht Anmeldung, siehe unten)            |
-| `npm run scene:demo`        | erzeugte Prüfszene neu bauen (nach `pruefung/szenen/`)             |
-| `npm run szene:verkleinern` | echte Aufnahme unter die 25-MiB-Grenze drücken, optional kippen    |
-| `npm run szene:ansehen`     | Szene ohne Browser und ohne Grafikkarte in ein PNG rendern         |
-| `npm run stand`             | Stand-Daten aus Git, Version und Testlauf erzeugen                 |
-| `/stand/`                   | im Entwicklungsserver: **Stand-Bildschirm** mit laufender Szene    |
-| `/pruefung/gpu.html`        | im Entwicklungsserver: Shader gegen Referenz-Renderer messen       |
+| Befehl                      | Zweck                                                               |
+| --------------------------- | ------------------------------------------------------------------- |
+| `npm run dev`               | Entwicklungsserver                                                  |
+| `npm run verify`            | **die ganze Kette**: Format, Linter, Typen, Bau, Tests, Sicherheit  |
+| `npm test`                  | 161 Tests, unter einer Sekunde, ohne Browser                        |
+| `npm run build`             | Typprüfung und Auslieferungsstand nach `dist/`                      |
+| `npm run check:security`    | prüft `dist/` gegen das eigene Sicherheitsversprechen               |
+| `npm run check:grenzen`     | prüft `dist/` gegen die Grenzen der Veröffentlichung                |
+| `npm run deploy`            | veröffentlicht `dist/` (braucht Anmeldung, siehe unten)             |
+| `npm run scene:demo`        | erzeugte Prüfszene neu bauen (nach `pruefung/szenen/`)              |
+| `npm run szene:verkleinern` | echte Aufnahme unter die 25-MiB-Grenze drücken, optional kippen     |
+| `npm run szene:ansehen`     | Szene ohne Browser und ohne Grafikkarte in ein PNG rendern          |
+| `npm run szene:umrundung`   | Umrundung als Bildfolge **und Video**, mit Wahrheit der Kameraposen |
+| `npm run stand`             | Stand-Daten aus Git, Version und Testlauf erzeugen                  |
+| `/stand/`                   | im Entwicklungsserver: **Stand-Bildschirm** mit laufender Szene     |
+| `/pruefung/gpu.html`        | im Entwicklungsserver: Shader gegen Referenz-Renderer messen        |
 
 ## Steuerung
 
