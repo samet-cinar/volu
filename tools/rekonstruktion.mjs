@@ -18,31 +18,15 @@
  *    Versuch mit 120 Bildern à 800×600 ergab 37.899 Splats, derselbe mit
  *    240 à 1600×1200 ergab 381.676. Länger trainieren half nicht.
  *
- * Aufruf:
- *   npm run rekonstruieren -- <video.mp4|bilderordner> --aus szene.ply [Schalter]
- *
- * Schalter:
- *   --aus <datei>     Zieldatei (Vorgabe: <eingabe>.ply)
- *   --bilder <n>      wie viele Bilder aus dem Video (Vorgabe 240)
- *   --breite <px>     auf diese Breite skalieren (Vorgabe: Originalbreite)
- *   --schritte <n>    Trainingsschritte (Vorgabe 30000)
- *   --sh <0..3>       Grad der Kugelflächenfunktionen im Ergebnis (Vorgabe 1)
- *   --mib <n>         Obergrenze der Zieldatei (Vorgabe 24)
- *   --kein-kippen     nicht um 180 Grad kippen
- *   --arbeit <ordner> wo die Zwischenstände liegen (Vorgabe: neben der Ausgabe)
- *   --nur-pruefen     nur nachsehen, ob alle Werkzeuge da sind
+ * Aufruf und Schalter: `docs/aufnehmen.md`. Kurz:
+ *   npm run rekonstruieren -- <video.mp4|bilderordner> --aus szene.ply
+ *   npm run rekonstruieren -- --nur-pruefen
  */
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, basename, resolve } from 'node:path';
-import {
-  WERKZEUGE,
-  findeWerkzeug,
-  bilderRate,
-  waehleAbgleich,
-  leseModellBericht,
-  bildpunkte,
-} from './kette.mjs';
+import { WERKZEUGE, findeWerkzeug } from './kette.mjs';
+import { gewinneBilder, schaetzePosen, rechneSplats } from './schritte.mjs';
 
 // ---- Ab hier wird die Kette tatsächlich ausgeführt -------------------------
 
@@ -57,12 +41,29 @@ if (!direktAufgerufen) {
   };
   const schalter = (name) => args.includes(`--${name}`);
 
-  const lauf = (befehl, argumente, still = true) =>
-    execFileSync(befehl, argumente, {
+  /**
+   * Ruft ein Programm auf und gibt **stdout und stderr zusammen** zurück.
+   *
+   * Das Zusammenlegen ist kein Detail: COLMAP schreibt seinen Bericht nach
+   * stderr, nicht nach stdout. Wer nur stdout liest, bekommt eine leere
+   * Zeichenkette, liest daraus „0 von 120 Bildern registriert" und meldet
+   * einen Fehlschlag, während in Wahrheit alles gut ging. Genau so ist es
+   * beim ersten vollständigen Durchlauf passiert.
+   */
+  const lauf = (befehl, argumente, still = true) => {
+    const ergebnis = spawnSync(befehl, argumente, {
       encoding: 'utf8',
       stdio: still ? ['ignore', 'pipe', 'pipe'] : 'inherit',
-      maxBuffer: 64 * 1024 * 1024,
+      maxBuffer: 256 * 1024 * 1024,
     });
+    if (ergebnis.error) throw ergebnis.error;
+    if (ergebnis.status !== 0) {
+      const fehler = new Error(`${befehl} endete mit Rückgabewert ${ergebnis.status}`);
+      fehler.ausgabe = (ergebnis.stdout ?? '') + (ergebnis.stderr ?? '');
+      throw fehler;
+    }
+    return still ? (ergebnis.stdout ?? '') + (ergebnis.stderr ?? '') : '';
+  };
 
   const werkzeugOrdner = wert('werkzeuge', process.env.VOLU_WERKZEUGE ?? null);
   const suche = (name) =>
@@ -150,173 +151,30 @@ if (!direktAufgerufen) {
   mkdirSync(bilderOrdner, { recursive: true });
 
   const schritt = (nummer, text) => console.log(`\n=== ${nummer}/5 ${text} ===`);
-  const zahl = (n) => Number(n).toLocaleString('de-DE');
 
-  // ---- 1. Bilder ----------------------------------------------------------
+  // ---- 1 bis 3: die Schritte, die fremde Programme aufrufen ---------------
+  const kasten = { lauf, gefunden, sage: (t) => console.log(t) };
+
   schritt(1, 'Bilder gewinnen');
-  const istOrdner = statSync(eingabe).isDirectory();
+  const anzahlBilder = gewinneBilder(kasten, {
+    eingabe,
+    bilderOrdner,
+    anzahl: Number(wert('bilder', '240')),
+    breite: wert('breite', null),
+  });
 
-  if (istOrdner) {
-    for (const name of readdirSync(eingabe)) {
-      if (/\.(jpe?g|png)$/i.test(name)) {
-        lauf(gefunden.ffmpeg, [
-          '-v',
-          'error',
-          '-y',
-          '-i',
-          join(eingabe, name),
-          join(bilderOrdner, name),
-        ]);
-      }
-    }
-  } else {
-    const dauer = Number(
-      lauf(gefunden.ffprobe, [
-        '-v',
-        'error',
-        '-show_entries',
-        'format=duration',
-        '-of',
-        'csv=p=0',
-        eingabe,
-      ]).trim(),
-    );
-    const gewuenscht = Number(wert('bilder', '240'));
-    const rate = bilderRate(dauer, gewuenscht);
-    const breite = wert('breite', null);
-    const filter = breite ? `fps=${rate},scale=${breite}:-2` : `fps=${rate}`;
-    console.log(
-      `  ${dauer.toFixed(1)} s Video, ${gewuenscht} Bilder → ${rate.toFixed(2)} Bilder/s`,
-    );
-    lauf(gefunden.ffmpeg, [
-      '-v',
-      'error',
-      '-y',
-      '-i',
-      eingabe,
-      '-vf',
-      filter,
-      '-q:v',
-      '2',
-      join(bilderOrdner, 'bild_%04d.jpg'),
-    ]);
-  }
-
-  const anzahlBilder = readdirSync(bilderOrdner).length;
-  if (anzahlBilder < 20) {
-    console.error(
-      `Nur ${anzahlBilder} Bilder — das reicht nicht. Für eine Umrundung sollten es\n` +
-        'mindestens 100 sein, siehe docs/aufnehmen.md.',
-    );
-    process.exit(1);
-  }
-  const masse = lauf(gefunden.ffprobe, [
-    '-v',
-    'error',
-    '-select_streams',
-    'v:0',
-    '-show_entries',
-    'stream=width,height',
-    '-of',
-    'csv=p=0:s=x',
-    join(bilderOrdner, readdirSync(bilderOrdner)[0]),
-  ]).trim();
-  const [bw, bh] = masse.split('x').map(Number);
-  console.log(
-    `  ${zahl(anzahlBilder)} Bilder à ${masse} = ${zahl(bildpunkte(anzahlBilder, bw, bh))} Bildpunkte`,
-  );
-
-  // ---- 2. Kameraposen -----------------------------------------------------
   schritt(2, 'Kameraposen schätzen (COLMAP)');
-  const db = join(arbeit, 'db.db');
-  const abgleich = waehleAbgleich(anzahlBilder);
-  console.log(`  Abgleich: ${abgleich}`);
-  lauf(gefunden.colmap, [
-    'feature_extractor',
-    '--database_path',
-    db,
-    '--image_path',
-    bilderOrdner,
-    '--ImageReader.single_camera',
-    '1',
-    '--ImageReader.camera_model',
-    'PINHOLE',
-  ]);
-  lauf(gefunden.colmap, [abgleich, '--database_path', db]);
-  const sparse = join(arbeit, 'sparse');
-  mkdirSync(sparse, { recursive: true });
-  lauf(gefunden.colmap, [
-    'mapper',
-    '--database_path',
-    db,
-    '--image_path',
-    bilderOrdner,
-    '--output_path',
-    sparse,
-  ]);
+  const modell = schaetzePosen(kasten, { arbeit, bilderOrdner, anzahlBilder });
 
-  const modell = join(sparse, '0');
-  if (!existsSync(modell)) {
-    console.error(
-      'COLMAP konnte kein Modell bauen. Das liegt fast immer an der Aufnahme:\n' +
-        'zu schnell gefilmt, zu wenig Überlappung, oder etwas hat sich bewegt.\n' +
-        'Siehe docs/aufnehmen.md.',
-    );
-    process.exit(1);
-  }
-  const bericht = leseModellBericht(lauf(gefunden.colmap, ['model_analyzer', '--path', modell]));
-  console.log(
-    `  ${zahl(bericht.bilder)} von ${zahl(anzahlBilder)} Bildern registriert, ` +
-      `${zahl(bericht.punkte)} Punkte, Rückprojektion ${bericht.rueckprojektionPx} px`,
-  );
-  if (bericht.bilder < anzahlBilder * 0.8) {
-    console.log(
-      `  ! Weniger als vier Fünftel der Bilder konnten eingeordnet werden.\n` +
-        `    Das Ergebnis wird lückenhaft. Meist hilft langsamer filmen.`,
-    );
-  }
-
-  // ---- 3. Splats ----------------------------------------------------------
   schritt(3, 'Splats rechnen (Brush)');
-  const datensatz = join(arbeit, 'datensatz');
-  mkdirSync(join(datensatz, 'sparse', '0'), { recursive: true });
-  lauf('node', [
-    '-e',
-    `const {cpSync}=require('fs');` +
-      `cpSync(${JSON.stringify(bilderOrdner)}, ${JSON.stringify(join(datensatz, 'images'))}, {recursive:true});` +
-      `cpSync(${JSON.stringify(modell)}, ${JSON.stringify(join(datensatz, 'sparse', '0'))}, {recursive:true});`,
-  ]);
-
-  const ergebnis = join(arbeit, 'ergebnis');
-  mkdirSync(ergebnis, { recursive: true });
-  const schritte = wert('schritte', '30000');
   const shGrad = wert('sh', '1');
-  console.log(`  ${zahl(schritte)} Schritte, SH Grad ${shGrad} — das dauert einige Minuten.`);
-  lauf(
-    gefunden.brush_app,
-    [
-      datensatz,
-      '--total-steps',
-      schritte,
-      '--sh-degree',
-      shGrad,
-      '--export-path',
-      ergebnis,
-      '--export-name',
-      'roh_{iter}.ply',
-      '--export-every',
-      schritte,
-      '--eval-split-every',
-      '8',
-    ],
-    false,
-  );
-
-  const roh = join(ergebnis, `roh_${String(schritte).padStart(5, '0')}.ply`);
-  if (!existsSync(roh)) {
-    console.error(`Brush hat keine Datei geschrieben. Erwartet: ${roh}`);
-    process.exit(1);
-  }
+  const roh = rechneSplats(kasten, {
+    arbeit,
+    bilderOrdner,
+    modell,
+    schritte: wert('schritte', '30000'),
+    shGrad,
+  });
 
   // ---- 4. Verkleinern und ausrichten ---------------------------------------
   schritt(4, 'Verkleinern und ausrichten');
@@ -341,10 +199,15 @@ if (!direktAufgerufen) {
   const vorschau = ausgabe.replace(/\.ply$/, '.png');
   try {
     console.log(
-      lauf('npx', ['tsx', join(hier, 'szene-ansehen.mts'), ausgabe, vorschau, '--breite', '720']),
+      // Nicht über npx: Node weigert sich seit Fassung 20, `.cmd`-Dateien ohne
+      // Shell zu starten (EINVAL). `--import tsx` kommt ohne Umweg aus.
+      lauf(process.execPath, [
+        ...['--import', 'tsx', join(hier, 'szene-ansehen.mts')],
+        ...[ausgabe, vorschau, '--breite', '720'],
+      ]),
     );
-  } catch {
-    console.log('  (übersprungen — tsx nicht verfügbar)');
+  } catch (err) {
+    console.log(`  (übersprungen: ${err instanceof Error ? err.message : String(err)})`);
   }
 
   console.log(`

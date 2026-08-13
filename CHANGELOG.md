@@ -5,6 +5,28 @@ Versionierung nach [SemVer](https://semver.org/lang/de/).
 
 ## [0.13.0] — 2026-08-13
 
+### Behoben — drei Fehler, die erst der vollständige Durchlauf zeigte
+
+Alle drei fallen in dieselbe Klasse: das Werkzeug **meldete etwas Falsches über
+sich selbst**, während die Arbeit in Wahrheit gelang. Das ist schlimmer als ein
+Absturz — es schickt jemanden los, seine Aufnahme zu wiederholen, obwohl sie gut
+war.
+
+1. **COLMAP schreibt seinen Bericht nach stderr.** Gelesen wurde nur stdout, also
+   eine leere Zeichenkette, daraus „0 von 120 Bildern registriert" und die
+   Warnung, die Aufnahme sei schlecht. Tatsächlich waren es 120 von 120 bei
+   0,52 px Rückprojektionsfehler. `lauf()` legt beide Kanäle zusammen.
+2. **Ein unlesbarer Bericht wurde als „null Bilder" ausgegeben.** Jetzt steht da,
+   dass die Zahl fehlt — statt eine zu erfinden.
+3. **Das Vorschaubild wurde still übersprungen**, mit der Begründung „tsx nicht
+   verfügbar". Der wahre Grund: Node weigert sich seit Fassung 20, `.cmd`-Dateien
+   ohne Shell zu starten, und unter Windows heißt `npx` eben `npx.cmd`. Der Umweg
+   über `npx` entfällt, es läuft direkt `node --import tsx`.
+
+Dazu der Schnitt, den die eigene 300-Zeilen-Grenze verlangt hat: `schritte.mjs`
+trägt die drei Schritte, die fremde Programme aufrufen, `rekonstruktion.mjs` nur
+noch Werkzeugsuche und Verdrahtung (220 Zeilen).
+
 ### Neu — aus einem eigenen Video wird eine eigene Szene
 
 `npm run rekonstruieren -- video.mov --aus szene.ply` führt die ganze Kette aus:
