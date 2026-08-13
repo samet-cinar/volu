@@ -3,6 +3,35 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.9.0] — 2026-08-13
+
+### Neu — die Kette für Phase 1 einmal ganz durchgerechnet
+
+`npm run szene:umrundung` rendert eine Umrundung als Bildfolge **und als Video** —
+und schreibt die **wahren Kameraposen** daneben. Damit lässt sich die Rekonstruktion
+prüfen, ohne sie zu glauben: bei einem Handyvideo weiß niemand, wie die Kamera
+wirklich stand, und jeder Fehler ließe sich auf „schlecht gefilmt" schieben.
+
+Damit wurde die vollständige Kette gemessen —
+**Szene → Video → Bilder → COLMAP → Brush → `.ply` → VOLU**:
+
+| Schritt                                         | Ergebnis                                                  |
+| ----------------------------------------------- | --------------------------------------------------------- |
+| 120 Bilder, 800×600, aus dem Video zurückgeholt | alle mit Kompressionsartefakten                           |
+| COLMAP 4.1.1, Posenschätzung                    | **120 von 120 registriert**, Rückprojektion 0,52 px       |
+| Posen gegen die Wahrheit                        | mittlerer Fehler **0,065 %** der Kamerabahn, max 0,167 %  |
+| Brush 0.3.0, 15.000 Schritte                    | 37.899 Splats, 3,3 MiB, rund 90 Sekunden auf der RTX 5070 |
+| Ergebnis in VOLU                                | erkennbar, 200 Bilder/s                                   |
+
+Die Rekonstruktion kam — wie schon die Aufnahme aus Postshot — **auf dem Kopf**
+heraus, weil COLMAP sein eigenes Weltkoordinatensystem setzt. `--kippen` aus 0.8.0
+hat das ohne Änderung erledigt. Die Ausrichtung ist damit kein Sonderfall, sondern
+der Normalfall.
+
+**Was der Versuch nicht zeigt:** ein gerendertes Video hat keine Bewegungsunschärfe,
+keinen Rolling Shutter und perfekte Belichtung. Geprüft ist die Klempnerei, nicht die
+Schwierigkeit einer echten Aufnahme.
+
 ## [0.8.0] — 2026-08-13
 
 ### Neu — eine echte Aufnahme statt einer erzeugten
