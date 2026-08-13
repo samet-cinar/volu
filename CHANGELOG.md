@@ -3,6 +3,28 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.7.0] — 2026-08-13
+
+### Neu — echte Aufnahmen veröffentlichbar machen
+
+`tools/szene-verkleinern.mjs` drückt eine echte 3DGS-`.ply` unter eine vorgegebene
+Grenze. Zwei Hebel, in der Reihenfolge, die am wenigsten kostet:
+
+1. **Grad der Kugelflächenfunktionen senken** — von Grad 3 auf Grad 1 fallen 36 der
+   45 Koeffizienten weg, gut zwei Drittel der Datei. Lage, Form und Grundfarbe bleiben
+   Bit für Bit gleich; verloren geht nur die Änderung der Farbe mit dem Blickwinkel.
+2. **Splats ausdünnen** — erst wenn das nicht reicht, und zwar nach Deckkraft mal
+   Ausdehnung statt nach Zufall. Eine Faustregel, im Code auch so benannt.
+
+**Die Falle, gegen die ein Test steht:** `f_rest_0 … f_rest_44` sind **kanalweise**
+geordnet — erst 15 Koeffizienten für Rot, dann Grün, dann Blau. Wer beim Senken auf
+Grad 1 einfach `f_rest_0 … f_rest_8` behält, nimmt neun Rot-Koeffizienten und keinen
+für Grün und Blau; das Ergebnis hat einen Farbstich, der wie ein Beleuchtungsfehler
+aussieht. Der Test prüft mit einer Datei, in der jeder Koeffizient seinen eigenen Index
+als Wert trägt, dass genau `0,1,2 | 15,16,17 | 30,31,32` überleben.
+
+10 Tests, darunter der Durchlauf über die Kommandozeile gegen eine echte Demo-Datei.
+
 ## [0.6.1] — 2026-08-13
 
 ### Behoben — die Veröffentlichung wäre gescheitert
