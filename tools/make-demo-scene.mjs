@@ -52,7 +52,14 @@ function zufallsfolge(keim) {
 
 const zufall = zufallsfolge(20260813);
 const anteil = klein ? 0.06 : gross ? 8 : 1;
-const zielOrdner = klein ? '../test/fixtures/' : gross ? '../pruefung/szenen/' : '../public/';
+/**
+ * Alle erzeugten Szenen liegen außerhalb von `public/`.
+ *
+ * Dort liegt seit 13.08. die echte Aufnahme. Ein `npm run scene:demo` hätte sie
+ * wortlos überschrieben — und sie ist nicht wiederherstellbar, sie kam aus einer
+ * 1,4-GB-Sammlung. Erzeugtes und Echtes teilen sich keinen Ordner mehr.
+ */
+const zielOrdner = klein ? '../test/fixtures/' : '../pruefung/szenen/';
 const anzahl = (n) => Math.max(4, Math.round(n * anteil));
 
 /** Die Splats in menschenlesbarer Form. Die Umrechnung passiert erst beim Schreiben. */
@@ -245,7 +252,7 @@ function schreibe(name, inhalt) {
   return ziel;
 }
 
-const basis = klein ? 'demo' : gross ? 'gross' : 'scene';
+const basis = gross ? 'gross' : 'demo';
 schreibe(`${basis}.ply`, schreibePly());
 schreibe(`${basis}.splat`, schreibeSplat());
 

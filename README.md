@@ -48,9 +48,11 @@ Die vollständige Begründung samt Belegen steht in
 
 ```bash
 npm ci
-npm run scene:demo    # erzeugt public/scene.ply
 npm run dev
 ```
+
+Die Aufnahme liegt im Projekt (`public/scene.ply`, 18 MiB) — ein frischer Klon zeigt
+sofort etwas Echtes. Ihre Herkunft steht unter [Die Aufnahme](#die-aufnahme).
 
 Voraussetzung: Node ≥ 20.19 und ein Browser mit WebGPU (Chrome, Edge, Firefox oder
 Safari in aktueller Fassung). Fehlt WebGPU, sagt die Seite es in einem klaren Satz.
@@ -61,19 +63,21 @@ wird im Tab gelesen und verlässt das Gerät nicht. Über das Format entscheidet
 
 ## Befehle
 
-| Befehl                   | Zweck                                                              |
-| ------------------------ | ------------------------------------------------------------------ |
-| `npm run dev`            | Entwicklungsserver                                                 |
-| `npm run verify`         | **die ganze Kette**: Format, Linter, Typen, Bau, Tests, Sicherheit |
-| `npm test`               | 143 Tests, unter einer Sekunde, ohne Browser                       |
-| `npm run build`          | Typprüfung und Auslieferungsstand nach `dist/`                     |
-| `npm run check:security` | prüft `dist/` gegen das eigene Sicherheitsversprechen              |
-| `npm run check:grenzen`  | prüft `dist/` gegen die Grenzen der Veröffentlichung               |
-| `npm run deploy`         | veröffentlicht `dist/` (braucht Anmeldung, siehe unten)            |
-| `npm run scene:demo`     | Demo-Szene neu erzeugen (schreibt `.ply` **und** `.splat`)         |
-| `npm run stand`          | Stand-Daten aus Git, Version und Testlauf erzeugen                 |
-| `/stand/`                | im Entwicklungsserver: **Stand-Bildschirm** mit laufender Szene    |
-| `/pruefung/gpu.html`     | im Entwicklungsserver: Shader gegen Referenz-Renderer messen       |
+| Befehl                      | Zweck                                                              |
+| --------------------------- | ------------------------------------------------------------------ |
+| `npm run dev`               | Entwicklungsserver                                                 |
+| `npm run verify`            | **die ganze Kette**: Format, Linter, Typen, Bau, Tests, Sicherheit |
+| `npm test`                  | 161 Tests, unter einer Sekunde, ohne Browser                       |
+| `npm run build`             | Typprüfung und Auslieferungsstand nach `dist/`                     |
+| `npm run check:security`    | prüft `dist/` gegen das eigene Sicherheitsversprechen              |
+| `npm run check:grenzen`     | prüft `dist/` gegen die Grenzen der Veröffentlichung               |
+| `npm run deploy`            | veröffentlicht `dist/` (braucht Anmeldung, siehe unten)            |
+| `npm run scene:demo`        | erzeugte Prüfszene neu bauen (nach `pruefung/szenen/`)             |
+| `npm run szene:verkleinern` | echte Aufnahme unter die 25-MiB-Grenze drücken, optional kippen    |
+| `npm run szene:ansehen`     | Szene ohne Browser und ohne Grafikkarte in ein PNG rendern         |
+| `npm run stand`             | Stand-Daten aus Git, Version und Testlauf erzeugen                 |
+| `/stand/`                   | im Entwicklungsserver: **Stand-Bildschirm** mit laufender Szene    |
+| `/pruefung/gpu.html`        | im Entwicklungsserver: Shader gegen Referenz-Renderer messen       |
 
 ## Steuerung
 
@@ -97,8 +101,29 @@ src/gpu/      Anbindung, Pipeline, Shader, Regler     braucht eine Grafikkarte
 ```
 
 Der Leitgedanke: **alles, was ohne Grafikkarte auskommt, ist eine reine Funktion und hat
-einen Test.** Deshalb laufen 143 Tests in unter einer Sekunde in Node, ganz ohne Browser.
+einen Test.** Deshalb laufen 161 Tests in unter einer Sekunde in Node, ganz ohne Browser.
 Näheres in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Die Aufnahme
+
+![Die Demo-Aufnahme: ein Kaktus im Terrakottatopf](docs/bilder/kaktus-cc0.png)
+
+Ein Kaktus, aufgenommen von **steam studio / 3D SCAN STUDIO iris** (Tokio) aus 427 Fotos
+einer Nikon Z7II, gerechnet mit Postshot v0.5.250 über 30.000 Schritte. Veröffentlicht
+unter **CC0** — kommerziell und nichtkommerziell frei, ohne Auflagen. Das Studio bittet
+um die Nennung von <https://www.steam-studio.jp>; sie steht in der Seite selbst, in
+diesem README und als Kommentar im Dateikopf der `.ply`.
+
+Zwei Eingriffe, beide nachvollziehbar im Kopf der Datei:
+
+- **Grad der Kugelflächenfunktionen von 3 auf 1** — 46,1 MiB werden zu 18,0 MiB, ohne
+  einen einzigen Splat zu verlieren. Die Farbe ändert sich weiterhin mit dem Blickwinkel,
+  nur feiner abgestuft.
+- **Um 180 Grad gekippt** — die Aufnahme kam auf dem Kopf aus Postshot: Topf oben,
+  Pflanze unten. Mitgedreht werden Lage, Drehung **und** Kugelflächenfunktionen; ein
+  Bildvergleich in `test/verkleinern.test.ts` beweist es.
+
+Beides macht `npm run szene:verkleinern` (siehe Befehle). Eigene Aufnahmen gehen genauso.
 
 ## Veröffentlichen
 

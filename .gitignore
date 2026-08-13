@@ -4,6 +4,10 @@ dist/
 test/fixtures/*.ply
 test/fixtures/referenz.tatsaechlich.png
 public/*.ply
+# Die eine Ausnahme: die veröffentlichte Aufnahme. Sie steht unter CC0, ist
+# nicht erzeugbar (sie kam aus einer 1,4-GB-Sammlung) und gehört damit zum
+# Auslieferungsstand. Ohne sie zeigt ein frischer Klon eine leere Seite.
+!public/scene.ply
 
 .impeccable/
 test/fixtures/*.splat

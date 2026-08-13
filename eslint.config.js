@@ -51,6 +51,14 @@ export default ts.config(
     rules: { 'no-console': 'off' },
   },
 
+  // Dasselbe für Werkzeuge in TypeScript — die Typprüfung bleibt hier an,
+  // nur die Ausgabe ist erlaubt: ein Werkzeug ohne Ausgabe ist keines.
+  {
+    files: ['tools/**/*.mts'],
+    languageOptions: { globals: globals.node },
+    rules: { 'no-console': 'off' },
+  },
+
   // Konfigurationsdateien liegen außerhalb des Typprogramms.
   {
     files: ['*.config.js', '*.config.ts'],

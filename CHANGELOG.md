@@ -3,6 +3,56 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.8.0] — 2026-08-13
+
+### Neu — eine echte Aufnahme statt einer erzeugten
+
+`public/scene.ply` ist nicht länger eine gerechnete Kunstszene, sondern ein
+**fotografierter Kaktus**: 427 Bilder einer Nikon Z7II, gerechnet mit Postshot,
+veröffentlicht von steam studio / 3D SCAN STUDIO iris (Tokio) unter **CC0**. Die
+Namensnennung ist nicht verlangt, sondern erbeten — sie steht jetzt an drei Stellen:
+in der Seite, im README und als Kommentar im Kopf der `.ply`.
+
+Geprüft wurde vorher, was sonst schiefgeht: SceneSplat-7K ist ausdrücklich
+nichtkommerziell, Mip-NeRF 360 nennt auf der offiziellen Seite **gar keine** Lizenz,
+und bei einem GitHub-Repo mit CC-BY-Aufkleber ist die Herkunft der Szenen ungeklärt —
+ein Aufkleber auf fremdem Material hilft niemandem.
+
+Aus 46,1 MiB wurden 18,0 MiB, **ohne einen einzigen Splat zu verlieren**: der Grad der
+Kugelflächenfunktionen sank von 3 auf 1. Alle 204.684 Splats sind da, die Farbe ändert
+sich weiterhin mit dem Blickwinkel.
+
+### Neu — Szenen kippen, samt Beweis
+
+Die Aufnahme kam **auf dem Kopf** aus Postshot: Topf oben, Pflanze unten. Kein
+Blickwinkel hilft dagegen, die Daten müssen gedreht werden. `--kippen` dreht Lage,
+Splat-Drehung **und** Kugelflächenfunktionen um 180 Grad um die x-Achse.
+
+Die Vorzeichen der Kugelflächenfunktionen sind hergeleitet, nicht geraten — und das
+steht nicht nur als Behauptung im Kommentar: **die gekippte Szene aus dem mitgekippten
+Blickwinkel muss dasselbe Bild ergeben wie das Original, um 180 Grad gedreht.** Der
+Test rendert beide mit dem Referenz-Renderer und vergleicht Bildpunkt für Bildpunkt.
+
+Gegenprobe, damit der Test nicht bloß Zierde ist: lässt man ein einziges Vorzeichen
+weg, steigt der größte Unterschied von 2 auf **104 von 255**. Der Test greift.
+
+Grad 2 und 3 sind nicht hergeleitet und werden abgelehnt statt geraten.
+
+### Neu — eine Szene ansehen, ohne Browser
+
+`npm run szene:ansehen <datei.ply>` rendert mit dem Referenz-Renderer in ein PNG. Wer
+eine Aufnahme nur an ihrer Dateigröße misst, merkt einen Farbstich oder eine falsche
+Ausrichtung erst live — dieses Werkzeug hat genau die verkehrte Ausrichtung gefunden.
+
+### Behoben — eine Falle, die noch keiner ausgelöst hatte
+
+`npm run scene:demo` schrieb nach `public/scene.ply`. Sobald dort die echte Aufnahme
+liegt, hätte der nächste Aufruf sie **wortlos überschrieben** — und sie ist nicht
+wiederherstellbar, sie kam aus einer 1,4-GB-Sammlung. Erzeugte Szenen liegen jetzt
+ausnahmslos unter `pruefung/szenen/`, Echtes und Erzeugtes teilen sich keinen Ordner
+mehr. Der Auslieferungsstand enthält dadurch nur noch **eine** Szene: 18,0 statt
+31 MiB.
+
 ## [0.7.0] — 2026-08-13
 
 ### Neu — echte Aufnahmen veröffentlichbar machen

@@ -88,6 +88,76 @@ function wirkung(lies, io, is) {
 }
 
 /**
+ * Kippt die Szene um 180 Grad um die x-Achse: `(x, y, z) → (x, −y, −z)`.
+ *
+ * **Wozu:** eine Rekonstruktion aus Postshot, COLMAP oder einem Handy steht selten
+ * so herum, wie ein Mensch sie aufstellen würde. Diese Aufnahme kam auf dem Kopf —
+ * Topf oben, Pflanze unten. Ohne Kippen hilft kein Blickwinkel.
+ *
+ * **Was mitgedreht werden muss:** die Lage **und** die Drehung jedes Splats. Ein
+ * Splat ist ein gerichtetes Ellipsoid; kippt man nur die Lage, steht die Szene
+ * richtig herum, aber jede einzelne Fläche zeigt in die falsche Richtung. Die
+ * Drehung der Welt `r` kommt dabei **vor** die des Splats: `q' = r ⊗ q`. Für
+ * 180 Grad um x ist `r = (w 0, x 1, y 0, z 0)`, und mit der Dateireihenfolge
+ * `(w, x, y, z)` bleibt davon `(w, x, y, z) → (−x, w, −z, y)`.
+ *
+ * **Die Kugelflächenfunktionen kippen mit.** Sie beschreiben Farbe als Funktion der
+ * Blickrichtung, und die Blickrichtung kippt ebenfalls. Für Grad 1 wertet 3DGS aus
+ * als `−y·c₀ + z·c₁ − x·c₂`. Setzt man die gekippte Richtung `(x, −y, −z)` ein und
+ * verlangt für **jede** Richtung dasselbe Ergebnis, folgt zwingend `c₀' = −c₀`,
+ * `c₁' = −c₁`, `c₂' = c₂`. Ein Vorzeichen an dieser Stelle sieht auf einem Standbild
+ * aus wie eine Lichtstimmung und nicht wie ein Fehler — deshalb steht in
+ * `test/verkleinern.test.ts` ein Bildvergleich dagegen: die gekippte Szene aus dem
+ * mitgekippten Blickwinkel muss dasselbe Bild ergeben wie das Original, um 180 Grad
+ * gedreht. Das prüft Lage, Drehung und Farbe in einem.
+ *
+ * Grad 2 und 3 sind **nicht** hergeleitet und werden abgelehnt statt geraten.
+ */
+function kippe(werte, spalten) {
+  const { iy, iz, ir, shPaare } = spalten;
+  werte[iy] = -werte[iy];
+  werte[iz] = -werte[iz];
+  const [w, x, y, z] = ir.map((i) => werte[i]);
+  werte[ir[0]] = -x;
+  werte[ir[1]] = w;
+  werte[ir[2]] = -z;
+  werte[ir[3]] = y;
+  for (const i of shPaare) werte[i] = -werte[i];
+}
+
+/**
+ * Spaltennummern, die zum Kippen gebraucht werden — bezogen auf die **Ausgabe**.
+ *
+ * `shPaare` sind die Koeffizienten, deren Vorzeichen wechselt: je Kanal die zur
+ * y- und zur z-Basis, also die ersten beiden des Dreierblocks.
+ */
+function kippSpalten(props, gradZiel) {
+  const noetig = (name) => {
+    const i = props.indexOf(name);
+    if (i < 0) throw new PlyFehler(`Zum Kippen fehlt die Eigenschaft "${name}".`);
+    return i;
+  };
+  if (gradZiel > 1) {
+    throw new PlyFehler(
+      `Kippen ist nur bis SH Grad 1 hergeleitet, die Datei hätte Grad ${gradZiel}. ` +
+        'Mit --sh 1 oder --sh 0 erneut aufrufen.',
+    );
+  }
+  const shPaare = [];
+  for (let kanal = 0; kanal < 3; kanal++) {
+    if (gradZiel < 1) break;
+    const erste = kanal * 3;
+    shPaare.push(noetig(`f_rest_${erste}`), noetig(`f_rest_${erste + 1}`));
+  }
+  return {
+    iy: noetig('y'),
+    iz: noetig('z'),
+    ir: ['rot_0', 'rot_1', 'rot_2', 'rot_3'].map(noetig),
+    shPaare,
+  };
+}
+
+/**
  * Welche Spalten der Eingabe wandern in welcher Reihenfolge in die Ausgabe?
  *
  * Erst alles außer `f_rest`, dann je Kanal die ersten Koeffizienten — und wieder
@@ -140,7 +210,7 @@ function waehleSplats(roh, { anzahl, props, datenAb }, zielAnzahl) {
 
 /**
  * @param buffer   Inhalt der Eingabedatei
- * @param optionen { shGrad?: number, maxBytes?: number, kommentare?: string[] }
+ * @param optionen { shGrad?, maxBytes?, kommentare?, kippen? }
  * @returns        { datei: Buffer, bericht: {...} }
  */
 export function verkleinere(buffer, optionen = {}) {
@@ -153,6 +223,7 @@ export function verkleinere(buffer, optionen = {}) {
   const gradDatei = waehleEigenschaften(props, 0).gradDatei;
   const gradNachher = Math.min(optionen.shGrad ?? gradDatei, gradDatei);
   const { behalten, namenNeu } = waehleEigenschaften(props, gradNachher);
+  const spalten = optionen.kippen ? kippSpalten(namenNeu, gradNachher) : null;
 
   // ---- Wie viele Splats passen noch? ---------------------------------------
   const strideNeu = behalten.length;
@@ -184,15 +255,14 @@ export function verkleinere(buffer, optionen = {}) {
   const daten = Buffer.alloc(anzahlNeu * strideNeu * 4);
   const ziel = new DataView(daten.buffer, daten.byteOffset, daten.byteLength);
 
+  const zeile = new Float64Array(strideNeu);
   for (let n = 0; n < anzahlNeu; n++) {
     const i = indizes ? indizes[n] : n;
     const basis = datenAb + i * stride * 4;
+    for (let s = 0; s < strideNeu; s++) zeile[s] = roh.getFloat32(basis + behalten[s] * 4, true);
+    if (spalten) kippe(zeile, spalten);
     for (let s = 0; s < strideNeu; s++) {
-      ziel.setFloat32(
-        n * strideNeu * 4 + s * 4,
-        roh.getFloat32(basis + behalten[s] * 4, true),
-        true,
-      );
+      ziel.setFloat32(n * strideNeu * 4 + s * 4, zeile[s], true);
     }
   }
 
@@ -234,7 +304,11 @@ if (direktAufgerufen) {
     {
       shGrad: sh === undefined ? undefined : Number(sh),
       maxBytes: mib * 1024 * 1024,
-      kommentare: (wert('quelle', '') || '').split('|').filter(Boolean),
+      kippen: args.includes('--kippen'),
+      kommentare: [
+        ...(wert('quelle', '') || '').split('|').filter(Boolean),
+        ...(args.includes('--kippen') ? ['um 180 Grad um die x-Achse gekippt'] : []),
+      ],
     },
   );
   writeFileSync(aus, datei);

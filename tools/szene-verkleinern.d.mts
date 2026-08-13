@@ -29,6 +29,8 @@ export interface VerkleinernOptionen {
   maxBytes?: number;
   /** Zeilen, die als `comment` in den Dateikopf wandern (Herkunft, Lizenz). */
   kommentare?: string[];
+  /** Szene um 180 Grad um die x-Achse kippen. Verlangt `shGrad: 0`. */
+  kippen?: boolean;
 }
 
 export interface VerkleinernBericht {

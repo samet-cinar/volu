@@ -3,6 +3,9 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { parsePly } from '../src/scene/ply';
+import { parseScene } from '../src/scene/parse';
+import { renderReference, groessterUnterschied } from '../src/render/reference';
+import { frameScene, type CameraState } from '../src/camera/camera';
 import {
   verkleinere,
   liesKopf,
@@ -58,6 +61,17 @@ function machePly(anzahl: number): ArrayBuffer {
   const daten = new Float32Array(zeilen);
   const out = Buffer.concat([Buffer.from(kopf, 'ascii'), Buffer.from(daten.buffer)]);
   return alsArrayBuffer(out);
+}
+
+/**
+ * Die kleine Demo-Szene: echte, gerichtete Splats mit Kugelflächenfunktionen
+ * Grad 1. Eine Kunstszene aus Einheitskugeln würde beim Kippen nichts verraten.
+ */
+function machtEchteSzene(): ArrayBuffer {
+  const skript = fileURLToPath(new URL('../tools/make-demo-scene.mjs', import.meta.url));
+  execFileSync(process.execPath, [skript, '--klein']);
+  const datei = readFileSync(fileURLToPath(new URL('./fixtures/demo.ply', import.meta.url)));
+  return alsArrayBuffer(datei);
 }
 
 describe('koeffizienten und Grad', () => {
@@ -127,6 +141,99 @@ describe('verkleinere — ausdünnen', () => {
   it('dünnt nicht aus, wenn der gesenkte Grad schon reicht', () => {
     const { bericht } = verkleinere(machePly(10), { shGrad: 1, maxBytes: 10 * 1024 * 1024 });
     expect(bericht.ausgeduennt).toBe(0);
+  });
+});
+
+describe('verkleinere — kippen', () => {
+  it('spiegelt y und z, lässt x stehen', () => {
+    const { datei } = verkleinere(machePly(6), { shGrad: 0, kippen: true });
+    const scene = parsePly(alsArrayBuffer(datei));
+    // machePly legt Splat i auf (i, 2i, 3i).
+    for (let i = 0; i < 6; i++) {
+      expect(scene.positions[i * 3]).toBeCloseTo(i, 5);
+      expect(scene.positions[i * 3 + 1]).toBeCloseTo(-2 * i, 5);
+      expect(scene.positions[i * 3 + 2]).toBeCloseTo(-3 * i, 5);
+    }
+  });
+
+  it('dreht die Splats mit, statt nur die Lage zu spiegeln', () => {
+    const { datei } = verkleinere(machePly(3), { shGrad: 0, kippen: true });
+    const scene = parsePly(alsArrayBuffer(datei));
+    // Die Eingabe trägt die Einheitsdrehung (w,x,y,z) = (1,0,0,0). Nach
+    // q' = r ⊗ q mit r = 180 Grad um x bleibt genau r übrig, intern als
+    // (x, y, z, w) abgelegt: (1, 0, 0, 0).
+    const gedreht = Array.from(scene.rotations.slice(0, 4));
+    for (const [k, erwartet] of [1, 0, 0, 0].entries()) {
+      expect(gedreht[k]).toBeCloseTo(erwartet, 5);
+    }
+  });
+
+  it('zweimal kippen führt zur Ausgangslage zurück', () => {
+    const einmal = verkleinere(machePly(5), { shGrad: 0, kippen: true }).datei;
+    const zweimal = verkleinere(alsArrayBuffer(einmal), { shGrad: 0, kippen: true }).datei;
+    const ohne = verkleinere(machePly(5), { shGrad: 0 }).datei;
+
+    const a = parsePly(alsArrayBuffer(zweimal));
+    const b = parsePly(alsArrayBuffer(ohne));
+    expect(Array.from(a.positions)).toEqual(Array.from(b.positions));
+    // Eine Drehung und ihr Negatives beschreiben dieselbe Lage — deshalb der Betrag.
+    for (let i = 0; i < a.rotations.length; i++) {
+      expect(Math.abs(a.rotations[i])).toBeCloseTo(Math.abs(b.rotations[i]), 5);
+    }
+  });
+
+  it('lehnt Grad 2 und 3 ab, statt die Drehung zu raten', () => {
+    expect(() => verkleinere(machePly(3), { shGrad: 3, kippen: true })).toThrow(
+      /nur bis SH Grad 1/,
+    );
+  });
+
+  /**
+   * Der eigentliche Beweis, und zwar für Lage, Drehung **und** Farbe zugleich.
+   *
+   * Dreht man Szene und Kamera um dieselbe Achse, muss dasselbe Bild herauskommen.
+   * Der Referenz-Renderer hält „oben" aber fest auf (0, 1, 0), während das Kippen
+   * daraus (0, −1, 0) macht — ein umgekehrtes Oben dreht das Bild in seiner Ebene
+   * um 180 Grad. Erwartet wird also: **gekippte Szene aus mitgekipptem Blickwinkel
+   * = Original, Bildpunkte rückwärts gelesen.**
+   *
+   * Ein falsches Vorzeichen bei den Kugelflächenfunktionen fällt hier auf, weil die
+   * Blickrichtung in beiden Bildern eine andere ist.
+   */
+  it('ergibt aus mitgekipptem Blickwinkel dasselbe Bild', () => {
+    const roh = machtEchteSzene();
+    const original = parseScene(roh, 'demo.ply');
+    const gekippt = parseScene(
+      alsArrayBuffer(verkleinere(roh, { shGrad: 1, kippen: true }).datei),
+      'gekippt.ply',
+    );
+    expect(original.shDegree).toBe(1);
+    expect(gekippt.shDegree).toBe(1);
+
+    const B = 200;
+    const H = 160;
+    const kamera = { ...frameScene(original, B / H), yaw: 0.7, pitch: 0.4 };
+    // (x, y, z) → (x, −y, −z) heißt für die Kamera: Ziel spiegeln,
+    // pitch negieren, yaw an π spiegeln.
+    const kameraGekippt: CameraState = {
+      ...kamera,
+      target: [kamera.target[0], -kamera.target[1], -kamera.target[2]],
+      yaw: Math.PI - kamera.yaw,
+      pitch: -kamera.pitch,
+    };
+
+    const a = renderReference(original, kamera, B, H);
+    const b = renderReference(gekippt, kameraGekippt, B, H);
+
+    const gedreht = { width: B, height: H, rgb: new Uint8ClampedArray(a.rgb.length) };
+    for (let p = 0; p < B * H; p++) {
+      const q = B * H - 1 - p;
+      for (let k = 0; k < 3; k++) gedreht.rgb[p * 3 + k] = a.rgb[q * 3 + k];
+    }
+
+    // Zwei Stufen von 255 wie in referenz.test.ts: Gleitkomma rundet je nach
+    // Reihenfolge minimal anders, jede echte Abweichung ist weit größer.
+    expect(groessterUnterschied(gedreht, b)).toBeLessThanOrEqual(2);
   });
 });
 

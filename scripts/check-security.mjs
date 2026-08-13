@@ -100,8 +100,13 @@ for (const file of files.filter((f) => f.endsWith('.html'))) {
 if (inlineSauber) ok('kein eingebettetes Skript, keine eingebettete Gestaltung');
 
 // ---- 3. Keine Adressen nach draußen ---------------------------------------
+//
 // Reine Namensräume (w3.org bei SVG) sind erlaubt: sie werden nie abgerufen.
-const ERLAUBT = /^https?:\/\/(www\.)?(w3\.org|localhost)/;
+// Ebenso steam-studio.jp — das ist die erbetene Namensnennung zur CC0-Aufnahme,
+// und ein <a href> ist etwas anderes als eine geladene Ressource: die Seite ruft
+// die Adresse nicht ab, ein Mensch klickt sie oder eben nicht. Was die Richtlinie
+// verbietet, bleibt verboten; `connect-src 'self'` gilt unverändert.
+const ERLAUBT = /^https?:\/\/(www\.)?(w3\.org|localhost|steam-studio\.jp)/;
 let keineFremden = true;
 for (const file of files.filter((f) => /\.(js|css|html)$/.test(f))) {
   const text = readFileSync(file, 'utf8');

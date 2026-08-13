@@ -119,6 +119,15 @@ const ABOUT_HTML = `
     <dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> · Pfeile</dt><dd>umkreisen</dd>
     <dt><kbd>Datei ablegen</kbd></dt><dd>eigene .ply oder .splat ansehen</dd>
   </dl>
+  <h3>Woher diese Aufnahme kommt</h3>
+  <p>
+    Ein Kaktus, aufgenommen von <strong>steam studio / 3D SCAN STUDIO iris</strong> in Tokio:
+    427 Fotos mit einer Nikon Z7II, gerechnet mit Postshot. Veröffentlicht unter
+    <strong>CC0</strong> — die Namensnennung ist nicht verlangt, sondern erbeten:
+    <a href="https://www.steam-studio.jp" rel="noreferrer external">steam-studio.jp</a>.
+    Wir haben sie nur verkleinert: von 46 auf 18 MiB, indem der Grad der
+    Kugelflächenfunktionen von 3 auf 1 gesenkt wurde. Alle 204.684 Splats sind noch da.
+  </p>
 `;
 
 export function createShell(root: HTMLElement): Shell {
