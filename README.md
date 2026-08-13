@@ -77,7 +77,7 @@ wird im Tab gelesen und verlässt das Gerät nicht. Über das Format entscheidet
 | --------------------------- | ------------------------------------------------------------------- |
 | `npm run dev`               | Entwicklungsserver                                                  |
 | `npm run verify`            | **die ganze Kette**: Format, Linter, Typen, Bau, Tests, Sicherheit  |
-| `npm test`                  | 170 Tests, unter einer Sekunde, ohne Browser                        |
+| `npm test`                  | 179 Tests, unter einer Sekunde, ohne Browser                        |
 | `npm run build`             | Typprüfung und Auslieferungsstand nach `dist/`                      |
 | `npm run check:security`    | prüft `dist/` gegen das eigene Sicherheitsversprechen               |
 | `npm run check:grenzen`     | prüft `dist/` gegen die Grenzen der Veröffentlichung                |
@@ -113,7 +113,7 @@ src/gpu/      Anbindung, Pipeline, Shader, Regler     braucht eine Grafikkarte
 ```
 
 Der Leitgedanke: **alles, was ohne Grafikkarte auskommt, ist eine reine Funktion und hat
-einen Test.** Deshalb laufen 170 Tests in unter einer Sekunde in Node, ganz ohne Browser.
+einen Test.** Deshalb laufen 179 Tests in unter einer Sekunde in Node, ganz ohne Browser.
 Näheres in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Die Aufnahme
@@ -170,7 +170,6 @@ Verweis nach draußen auftaucht. Vollständig in [SECURITY.md](SECURITY.md).
 ## Was noch nicht drin ist
 
 - Rekonstruktion aus Video (Phase 1 und 2 — der eigentliche Zweck des Ganzen)
-- Stufenweises Nachladen sehr großer Szenen
 
 ## Lizenz
 

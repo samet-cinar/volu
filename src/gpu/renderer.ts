@@ -27,6 +27,11 @@ export interface RenderStats {
 export interface Renderer {
   render(camera: CameraState, frameMs: number): void;
   /**
+   * Schiebt einen weiteren Abschnitt der Szene auf die Grafikkarte und macht
+   * ihn sichtbar. Beim stufenweisen Laden wird das je Netzstück aufgerufen.
+   */
+  ergaenze(scene: SplatScene, von: number, bis: number): void;
+  /**
    * Zeichnet ein Bild und gibt es zurück. Die Kopie hängt am selben
    * Befehlsblock wie das Zeichnen — anders ginge es nicht, siehe `capture.ts`.
    */
@@ -53,7 +58,16 @@ function storageBuffer(
   return buffer;
 }
 
-export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
+/**
+ * @param sichtbar Wie viele Splats der Szene bereits gültig sind. Beim
+ *                 stufenweisen Laden fängt das bei wenigen an und wächst über
+ *                 `ergaenze` — die Puffer haben von Anfang an volle Größe.
+ */
+export function createRenderer(
+  gpu: GpuContext,
+  scene: SplatScene,
+  sichtbar = scene.count,
+): Renderer {
   const { device, context, format, canvas } = gpu;
 
   const uniformBytes = new ArrayBuffer(UNIFORM_FLOATS * 4);
@@ -127,15 +141,10 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
 
   // Einmal exakt, nicht als Stichprobe: aus diesem Quader leitet die Sortierung
   // je Bild ihren Tiefenbereich ab. Eine zu enge Hülle würde alle Ausreißer in
-  // die Randfächer drücken und dort die Ordnung verlieren.
-  const huelle = boundsOf(scene.positions, scene.count, scene.count);
-  const sortierung: GpuSortierung = createGpuSortierung(
-    device,
-    buffers.positions,
-    buffers.order,
-    scene.count,
-    huelle,
-  );
+  // die Randfächer drücken und dort die Ordnung verlieren. Beim stufenweisen
+  // Laden wächst sie mit jedem Abschnitt.
+  let huelle = boundsOf(scene.positions, sichtbar, sichtbar);
+  const sortierung: GpuSortierung = createGpuSortierung(device, buffers.positions, buffers.order);
   const governor: Governor = createGovernor();
 
   let cssWidth = Math.max(1, canvas.clientWidth || canvas.width);
@@ -195,7 +204,7 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
 
     // Erst sortieren, dann zeichnen — im selben Block. Dadurch gehört die
     // Reihenfolge zu genau diesem Blickwinkel.
-    sortierung.sortiere(encoder, view);
+    sortierung.sortiere(encoder, view, sichtbar, huelle);
 
     const pass = encoder.beginRenderPass({
       colorAttachments: [
@@ -209,7 +218,7 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
     });
     pass.setPipeline(pipeline);
     pass.setBindGroup(0, bindGroup);
-    pass.draw(4, scene.count);
+    pass.draw(4, sichtbar);
     pass.end();
 
     nachher?.(encoder, texture);
@@ -228,6 +237,37 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
       zeichne(camera, frameMs);
     },
 
+    ergaenze(neu: SplatScene, von: number, bis: number): void {
+      if (destroyed || bis <= von) return;
+      const schreibe = (
+        ziel: GPUBuffer,
+        feld: Float32Array<ArrayBuffer>,
+        proSplat: number,
+      ): void => {
+        if (feld.length === 0) return;
+        device.queue.writeBuffer(
+          ziel,
+          von * proSplat * 4,
+          feld,
+          von * proSplat,
+          (bis - von) * proSplat,
+        );
+      };
+      schreibe(buffers.positions, neu.positions, 3);
+      schreibe(buffers.scales, neu.scales, 3);
+      schreibe(buffers.rotations, neu.rotations, 4);
+      schreibe(buffers.opacities, neu.opacities, 1);
+      schreibe(buffers.colors, neu.colors, 3);
+      if (neu.sh.length > 0 && scene.shDegree > 0) {
+        const proSplat = (neu.sh.length / neu.count) | 0;
+        schreibe(buffers.sh, neu.sh, proSplat);
+      }
+      sichtbar = bis;
+      // Die Hülle muss mitwachsen, sonst fallen die zuletzt gelieferten
+      // Splats aus dem Tiefenbereich und landen alle im Randfach.
+      huelle = boundsOf(neu.positions, sichtbar, sichtbar);
+    },
+
     async capture(camera: CameraState): Promise<Bild> {
       const ziel = erzeugeRueckgabe(device, width, height);
       zeichne(camera, 16.7, (encoder, texture) => {
@@ -244,7 +284,7 @@ export function createRenderer(gpu: GpuContext, scene: SplatScene): Renderer {
         scale: governor.scale,
         width,
         height,
-        splats: scene.count,
+        splats: sichtbar,
         shDegree: scene.shDegree,
       };
     },

@@ -77,6 +77,10 @@
         {
           "text": "Sortierung auf der Grafikkarte, im selben Befehlsblock (ADR 0006)",
           "fertig": true
+        },
+        {
+          "text": "Stufenweises Nachladen — die Szene erscheint, während sie lädt",
+          "fertig": true
         }
       ]
     },
@@ -129,11 +133,6 @@
       "text": "controls.ts teilen — 285 Zeilen, mischt Ereignisse und Kameralogik",
       "wer": "Claude",
       "gewicht": "mittel"
-    },
-    {
-      "text": "Stufenweises Nachladen für sehr große Szenen",
-      "wer": "Claude",
-      "gewicht": "niedrig"
     }
   ]
 }

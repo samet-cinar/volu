@@ -8,7 +8,17 @@ export interface GpuSortierung {
    * Hängt die drei Sortierdurchgänge an einen Befehlsblock. Die Reihenfolge
    * steht danach im übergebenen Puffer — im selben Block, vor dem Zeichnen.
    */
-  sortiere(encoder: GPUCommandEncoder, view: Mat4): void;
+  /**
+   * @param anzahl Wie viele Splats sortiert werden sollen. Beim stufenweisen
+   *               Laden wächst diese Zahl von Bild zu Bild.
+   * @param huelle Quader der bisher bekannten Splats — wächst beim Laden mit.
+   */
+  sortiere(
+    encoder: GPUCommandEncoder,
+    view: Mat4,
+    anzahl: number,
+    huelle: { center: Vec3; half: Vec3 },
+  ): void;
   destroy(): void;
 }
 
@@ -24,16 +34,13 @@ const GRUPPE = 256;
  * Bilder alt — sichtbar wurde das erst bei harten Schnitten, aber es war ein
  * bekannter Fehler und ist jetzt keiner mehr.
  *
- * @param huelle Achsenparalleler Quader der ganzen Szene, einmal exakt bestimmt.
- *               Aus ihm folgt der Tiefenbereich je Blickwinkel ohne einen
- *               eigenen Reduktionsdurchgang — siehe `tiefenbereich.ts`.
+ * Die Anzahl und die Hülle kommen je Aufruf herein, nicht beim Anlegen: beim
+ * stufenweisen Laden wachsen beide, während schon gezeichnet wird.
  */
 export function createGpuSortierung(
   device: GPUDevice,
   positionen: GPUBuffer,
   reihenfolge: GPUBuffer,
-  anzahl: number,
-  huelle: { center: Vec3; half: Vec3 },
 ): GpuSortierung {
   const parBytes = new ArrayBuffer(32);
   const parFloat = new Float32Array(parBytes);
@@ -96,11 +103,15 @@ export function createGpuSortierung(
     ],
   });
 
-  const gruppenAnzahl = Math.ceil(anzahl / GRUPPE);
-
   return {
-    sortiere(encoder: GPUCommandEncoder, view: Mat4): void {
+    sortiere(
+      encoder: GPUCommandEncoder,
+      view: Mat4,
+      anzahl: number,
+      huelle: { center: Vec3; half: Vec3 },
+    ): void {
       if (anzahl === 0) return;
+      const gruppenAnzahl = Math.ceil(anzahl / GRUPPE);
 
       const bereich = tiefenBereich(view, huelle.center, huelle.half);
       // Dritte Zeile der Blickmatrix — dieselben vier Werte, die

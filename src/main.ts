@@ -1,6 +1,6 @@
 import { initGpu } from './gpu/device';
 import { createRenderer, type Renderer } from './gpu/renderer';
-import { loadScene, readSceneFile } from './scene/loader';
+import { loadScene, readSceneFile, type Fortschritt } from './scene/loader';
 import { boundsOf, frameScene, type CameraState } from './camera/camera';
 import { attachControls } from './camera/controls';
 import { createShell } from './ui/shell';
@@ -47,14 +47,40 @@ async function start(): Promise<void> {
     renderer?.resize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
   }
 
-  function show(scene: SplatScene, quelle: string): void {
+  function show(scene: SplatScene, quelle: string, sichtbar = scene.count): void {
     renderer?.destroy();
-    renderer = createRenderer(gpu, scene);
-    camera = frameScene(scene);
+    renderer = createRenderer(gpu, scene, sichtbar);
+    camera = frameScene({ ...scene, count: sichtbar });
     home = camera;
-    sceneRadius = boundsOf(scene.positions, scene.count).radius;
+    sceneRadius = boundsOf(scene.positions, sichtbar).radius;
     resize();
-    shell.set({ kind: 'bereit', splats: scene.count, quelle });
+    shell.set({ kind: 'bereit', splats: sichtbar, quelle });
+  }
+
+  /**
+   * Der erste Abschnitt legt den Renderer an, jeder weitere schiebt nur nach.
+   *
+   * **Der Blickausschnitt wächst mit.** Das ist nicht nebensächlich: eine
+   * Datei ist nicht räumlich sortiert. Bei der Prüfszene steht der Torus am
+   * Anfang und der Boden am Ende — rahmt man nur einmal nach dem ersten
+   * Abschnitt, klebt der Blick am Torus, während der Rest unsichtbar um ihn
+   * herum entsteht. Sobald der Besucher selbst dreht, hört das Nachrahmen auf;
+   * ihm die Kamera aus der Hand zu nehmen wäre schlimmer als ein knapper
+   * Ausschnitt.
+   */
+  function nachschieben(fortschritt: Fortschritt, quelle: string): void {
+    if (!renderer) {
+      show(fortschritt.scene, quelle, fortschritt.bereit);
+      return;
+    }
+    renderer.ergaenze(fortschritt.scene, fortschritt.von, fortschritt.bis);
+    if (!eingriff.geschehen) {
+      const ausschnitt = { ...fortschritt.scene, count: fortschritt.bereit };
+      home = frameScene(ausschnitt);
+      camera = { ...home, yaw: camera.yaw, pitch: camera.pitch };
+      sceneRadius = boundsOf(fortschritt.scene.positions, fortschritt.bereit).radius;
+    }
+    shell.set({ kind: 'bereit', splats: fortschritt.bereit, quelle });
   }
 
   async function openFile(file: File): Promise<void> {
@@ -69,6 +95,21 @@ async function start(): Promise<void> {
         text: err instanceof Error ? err.message : String(err),
       });
     }
+  }
+
+  /**
+   * Ab der ersten eigenen Bewegung gehört die Kamera dem Besucher.
+   * `pointerdown` fängt Maus und Finger, die anderen beiden Tastatur und Rad.
+   */
+  const eingriff = { geschehen: false };
+  for (const art of ['pointerdown', 'wheel', 'keydown'] as const) {
+    canvas.addEventListener(
+      art,
+      () => {
+        eingriff.geschehen = true;
+      },
+      { once: true, passive: true },
+    );
   }
 
   const controls = attachControls(
@@ -117,12 +158,21 @@ async function start(): Promise<void> {
 
   const quelle = new URL(window.location.href).searchParams.get('szene') ?? 'scene.ply';
   shell.set({ kind: 'laden', anteil: 0, quelle });
-  show(
-    await loadScene(quelle, (anteil) => {
-      shell.set({ kind: 'laden', anteil, quelle });
-    }),
+  // Ein Objekt statt einer Variablen: sonst hält die Typprüfung den Wert für
+  // unveränderlich `false` — sie sieht die Zuweisung im Rückruf nicht.
+  const stand = { etwasGezeigt: false };
+  const scene = await loadScene(
     quelle,
+    (anteil) => {
+      if (!stand.etwasGezeigt) shell.set({ kind: 'laden', anteil, quelle });
+    },
+    (fortschritt) => {
+      stand.etwasGezeigt = true;
+      nachschieben(fortschritt, quelle);
+    },
   );
+  // Nur nötig, wenn es keine .ply war und deshalb nie ein Teil kam.
+  if (!stand.etwasGezeigt) show(scene, quelle);
 }
 
 start().catch((err: unknown) => {

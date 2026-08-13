@@ -3,6 +3,44 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.11.0] — 2026-08-13
+
+### Neu — die Szene erscheint, während sie lädt
+
+Bisher sah der Besucher 18 MiB lang nichts. Jetzt steht nach dem ersten
+Netzstück etwas auf dem Bildschirm, und die Szene füllt sich.
+
+Möglich macht das der Kopf einer 3DGS-`.ply`: er nennt die Splat-Anzahl und die
+Satzbreite, danach ist der Dateikörper eine Tabelle fester Breite. Es lässt sich
+also jederzeit ausrechnen, wie viele Splats aus den bisher eingetroffenen Bytes
+**vollständig** sind. Die Puffer auf der Grafikkarte haben von Anfang an ihre volle
+Größe; gezeichnet wird nur, was schon da ist.
+
+- `src/scene/strom.ts` — der Stromleser, mit fünf Tests. Darunter der Nachweis,
+  dass Netzstücke exakt dieselbe Szene ergeben wie ein Lesen am Stück, und zwar
+  bei 1 Byte, 7 Byte, 64 kB und der ganzen Datei am Stück.
+- `parsePlyBereich` schreibt einen Bereich in vorhandene Felder, wahlweise an eine
+  andere Stelle als in der Datei. Ohne diesen Versatz läge die Szene beim Laden
+  zweimal im Speicher.
+- Der Blickausschnitt **wächst mit**, bis der Besucher selbst dreht.
+
+**Zwei Fehler, die dabei zuerst drin waren** — beide durch die eigenen Prüfungen
+gefunden, nicht durch Nachdenken:
+
+1. Der Leser kopierte bei jedem Aufruf den gesamten bisher empfangenen Puffer.
+   Bei 18 MiB und rund 290 Netzstücken wären das über 5 GB Speicherverkehr, der
+   Aufwand also quadratisch. Aufgefallen ist es, weil der Test mit 1-Byte-Stücken
+   in eine Zeitüberschreitung lief. Der Parser bekommt jetzt die belegte Länge
+   gesagt und liest ohne Kopie.
+2. Die Kamera rahmte nur einmal, nach dem ersten Abschnitt. Eine Datei ist aber
+   nicht räumlich sortiert — bei der Prüfszene steht der Torus am Anfang und der
+   Boden am Ende, der Blick klebte also am Torus, während der Rest unsichtbar um
+   ihn herum entstand.
+
+Für `.splat` gibt es das nicht: ohne Kopf keine vorab bekannte Splat-Anzahl. Der
+Worker meldet das als „geht nicht stufenweise" statt als Fehler, und die Datei
+wird wie bisher am Stück gelesen.
+
 ## [0.10.0] — 2026-08-13
 
 ### Geändert — die Sortierung läuft auf der Grafikkarte

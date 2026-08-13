@@ -29,6 +29,7 @@ import { FAECHER, fachFaktor, tiefenBereich } from '../src/scene/tiefenbereich';
 import { boundsOf, frameScene, viewMatrix } from '../src/camera/camera';
 import type { SplatScene } from '../src/scene/types';
 import type { Mat4 } from '../src/math/mat4';
+import type { Vec3 } from '../src/math/vec3';
 
 const ausgabe = document.getElementById('ergebnis') as HTMLPreElement;
 const zeilen: string[] = [];
@@ -162,9 +163,11 @@ async function holeReihenfolge(
   reihenfolge: GPUBuffer,
   rueckgabe: GPUBuffer,
   bytes: number,
+  anzahl: number,
+  huelle: { center: Vec3; half: Vec3 },
 ): Promise<Uint32Array> {
   const encoder = device.createCommandEncoder();
-  sortierung.sortiere(encoder, view);
+  sortierung.sortiere(encoder, view, anzahl, huelle);
   encoder.copyBufferToBuffer(reihenfolge, 0, rueckgabe, 0, bytes);
   device.queue.submit([encoder.finish()]);
 
@@ -206,7 +209,7 @@ async function pruefe(): Promise<void> {
     usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
   });
 
-  const sortierung = createGpuSortierung(gpu.device, positionen, reihenfolge, scene.count, huelle);
+  const sortierung = createGpuSortierung(gpu.device, positionen, reihenfolge);
   const vergleich = new Uint32Array(scene.count);
   const gesehen = new Uint8Array(scene.count);
   let alles = true;
@@ -229,6 +232,8 @@ async function pruefe(): Promise<void> {
       reihenfolge,
       rueckgabe,
       bytes,
+      scene.count,
+      huelle,
     );
 
     const bereich = tiefenBereich(view, huelle.center, huelle.half);

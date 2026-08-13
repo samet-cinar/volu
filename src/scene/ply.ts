@@ -103,7 +103,39 @@ const clamp01 = (x: number): number => (x < 0 ? 0 : x > 1 ? 1 : x);
 /** Nicht darstellbare Zahlen aus der Datei dürfen nicht in die Szene gelangen. */
 const finite = (x: number, fallback = 0): number => (Number.isFinite(x) ? x : fallback);
 
-export function parsePly(buffer: ArrayBuffer): SplatScene {
+/**
+ * Alles, was aus dem Dateikopf folgt — einmal bestimmt, dann für jeden
+ * Bereich wiederverwendet.
+ *
+ * **Wozu die Trennung:** eine 18-MiB-Szene lässt den Besucher sonst warten,
+ * bis das letzte Byte da ist. Mit dem Bauplan lässt sich ein **Anfangsstück**
+ * der Datei auswerten und anzeigen, während der Rest noch lädt — der Kopf
+ * verrät ja bereits, wie viele Splats kommen und wie breit ein Eintrag ist.
+ */
+export interface PlyBauplan {
+  count: number;
+  stride: number;
+  dataOffset: number;
+  shDegree: number;
+  shStride: number;
+  /** Bytes je Splat im Dateikörper. */
+  readonly satzBytes: number;
+  spalten: {
+    ix: number;
+    iy: number;
+    iz: number;
+    ic: number[];
+    io: number;
+    is: number[];
+    ir: number[];
+    restIndices: number[];
+    filePerChannel: number;
+    perChannel: number;
+  };
+}
+
+/** Liest den Kopf und schlägt alle Spaltennummern nach. */
+export function plyBauplan(buffer: ArrayBuffer): PlyBauplan {
   if (buffer.byteLength > MAX_FILE_BYTES) {
     throw new PlyFormatError(
       `Die Datei ist ${Math.round(buffer.byteLength / 1024 / 1024)} MB groß. Die Obergrenze liegt bei ${MAX_FILE_BYTES / 1024 / 1024 / 1024} GB.`,
@@ -112,13 +144,6 @@ export function parsePly(buffer: ArrayBuffer): SplatScene {
 
   const { count, props, dataOffset } = readHeader(buffer);
   const stride = props.length;
-
-  const expected = dataOffset + count * stride * 4;
-  if (buffer.byteLength < expected) {
-    throw new PlyFormatError(
-      `Die Datei ist zu kurz: erwartet ${expected.toLocaleString('de-DE')} Byte, vorhanden ${buffer.byteLength.toLocaleString('de-DE')}. Vermutlich ist der Download abgebrochen.`,
-    );
-  }
 
   const ix = requireIndex(props, 'x');
   const iy = requireIndex(props, 'y');
@@ -159,32 +184,89 @@ export function parsePly(buffer: ArrayBuffer): SplatScene {
   const shStride = perChannel * 3;
   // Die Datei kann mehr Koeffizienten je Kanal enthalten, als wir nutzen.
   const filePerChannel = restIndices.length / 3;
-  const sh = new Float32Array(count * shStride);
+
+  return {
+    count,
+    stride,
+    dataOffset,
+    shDegree,
+    shStride,
+    satzBytes: stride * 4,
+    spalten: { ix, iy, iz, ic, io, is, ir, restIndices, filePerChannel, perChannel },
+  };
+}
+
+/** Leere Felder in voller Größe — sie werden bereichsweise gefüllt. */
+export function leereSzene(bauplan: PlyBauplan): SplatScene {
+  const { count, shStride } = bauplan;
+  return {
+    count,
+    positions: new Float32Array(count * 3),
+    scales: new Float32Array(count * 3),
+    rotations: new Float32Array(count * 4),
+    opacities: new Float32Array(count),
+    colors: new Float32Array(count * 3),
+    shDegree: bauplan.shDegree,
+    sh: new Float32Array(count * shStride),
+  };
+}
+
+/**
+ * Wertet die Splats `[von, bis)` aus und schreibt sie in eine vorhandene Szene.
+ *
+ * Der Puffer muss die Bytes dieses Bereichs enthalten, aber **nicht** die der
+ * ganzen Datei — genau das erlaubt das Anzeigen während des Ladens.
+ *
+ * `nutzbar` begrenzt, wie viele Bytes des Puffers tatsächlich belegt sind. Beim
+ * Laden aus dem Netz wächst die Ablage in Sprüngen und ist meist größer als der
+ * gefüllte Teil — ohne diesen Wert müsste je Netzstück der ganze bisherige
+ * Inhalt kopiert werden, und das wäre quadratisch im Aufwand.
+ *
+ * `zielVon` sagt, an welche Stelle der Zielszene der Splat `von` gehört. Ohne
+ * diesen Versatz müsste jeder Bereich in eine Szene voller Größe geschrieben
+ * werden, und beim Nachladen läge die ganze Szene zweimal im Speicher — einmal
+ * im Hintergrund-Thread, einmal auf der Hauptseite.
+ */
+export function parsePlyBereich(
+  buffer: ArrayBuffer,
+  bauplan: PlyBauplan,
+  ziel: SplatScene,
+  von: number,
+  bis: number,
+  zielVon = von,
+  nutzbar = buffer.byteLength,
+): void {
+  const { stride, dataOffset, shStride } = bauplan;
+  const { ix, iy, iz, ic, io, is, ir, restIndices, filePerChannel, perChannel } = bauplan.spalten;
+  const { positions, scales, rotations, opacities, colors, sh } = ziel;
+
+  const noetig = dataOffset + bis * stride * 4;
+  if (nutzbar < noetig) {
+    throw new PlyFormatError(
+      `Die Datei ist zu kurz: erwartet ${noetig.toLocaleString('de-DE')} Byte, vorhanden ${nutzbar.toLocaleString('de-DE')}. Vermutlich ist der Download abgebrochen.`,
+    );
+  }
 
   const raw = new DataView(buffer, dataOffset);
-  const positions = new Float32Array(count * 3);
-  const scales = new Float32Array(count * 3);
-  const rotations = new Float32Array(count * 4);
-  const opacities = new Float32Array(count);
-  const colors = new Float32Array(count * 3);
 
-  for (let i = 0; i < count; i++) {
+  for (let i = von; i < bis; i++) {
+    const s = i - von + zielVon;
     const base = i * stride * 4;
     const at = (slot: number): number => raw.getFloat32(base + slot * 4, true);
 
-    positions[i * 3] = finite(at(ix));
-    positions[i * 3 + 1] = finite(at(iy));
-    positions[i * 3 + 2] = finite(at(iz));
+    positions[s * 3] = finite(at(ix));
+    positions[s * 3 + 1] = finite(at(iy));
+    positions[s * 3 + 2] = finite(at(iz));
 
     for (let k = 0; k < 3; k++) {
-      colors[i * 3 + k] = clamp01(0.5 + SH_C0 * finite(at(ic[k])));
+      colors[s * 3 + k] = clamp01(0.5 + SH_C0 * finite(at(ic[k])));
       // Vor dem Exponenten begrenzen: exp(710) ist unendlich, und ein
       // einzelner solcher Splat würde die ganze Bildfläche überdecken.
       const rawScale = Math.min(MAX_RAW_SCALE, finite(at(is[k]), -6));
-      scales[i * 3 + k] = Math.exp(rawScale);
+      scales[s * 3 + k] = Math.exp(rawScale);
     }
 
-    opacities[i] = clamp01(sigmoid(finite(at(io))));
+    opacities[s] = clamp01(sigmoid(finite(at(io))));
 
     // Die Datei liefert (w, x, y, z) — wir legen (x, y, z, w) ab.
     const w = finite(at(ir[0]), 1);
@@ -193,22 +275,28 @@ export function parsePly(buffer: ArrayBuffer): SplatScene {
     const z = finite(at(ir[3]));
     const len = Math.hypot(x, y, z, w);
     if (len > 0 && Number.isFinite(len)) {
-      rotations[i * 4] = x / len;
-      rotations[i * 4 + 1] = y / len;
-      rotations[i * 4 + 2] = z / len;
-      rotations[i * 4 + 3] = w / len;
+      rotations[s * 4] = x / len;
+      rotations[s * 4 + 1] = y / len;
+      rotations[s * 4 + 2] = z / len;
+      rotations[s * 4 + 3] = w / len;
     } else {
-      rotations[i * 4 + 3] = 1; // Einheitsdrehung als Rückfall
+      rotations[s * 4 + 3] = 1; // Einheitsdrehung als Rückfall
     }
 
     // Umsortieren von [kanal][koeffizient] auf [koeffizient][kanal].
     for (let k = 0; k < perChannel; k++) {
-      const ziel = i * shStride + k * 3;
+      const stelle = s * shStride + k * 3;
       for (let kanal = 0; kanal < 3; kanal++) {
-        sh[ziel + kanal] = finite(at(restIndices[kanal * filePerChannel + k]));
+        sh[stelle + kanal] = finite(at(restIndices[kanal * filePerChannel + k]));
       }
     }
   }
+}
 
-  return { count, positions, scales, rotations, opacities, colors, shDegree, sh };
+/** Wertet eine vollständige Datei aus. */
+export function parsePly(buffer: ArrayBuffer): SplatScene {
+  const bauplan = plyBauplan(buffer);
+  const scene = leereSzene(bauplan);
+  parsePlyBereich(buffer, bauplan, scene, 0, bauplan.count);
+  return scene;
 }
