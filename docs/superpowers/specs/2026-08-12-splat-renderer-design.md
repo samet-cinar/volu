@@ -66,6 +66,32 @@ abgebrochen und das Gesamtvorhaben neu bewertet. **Die Rückfallebene aus 2.4
 (gedeckelte Splat-Anzahl) erfüllt dieses Kriterium ausdrücklich nicht** — sie hält das
 Projekt arbeitsfähig, ersetzt aber nicht das Ziel.
 
+### 1.4.1 Messergebnis vom 13.08.2026
+
+Gemessen mit `pruefung/last.html` auf Samets Rechner. Die Seite treibt das Zeichnen
+selbst an und wartet auf die Grafikkarte, statt sich auf `requestAnimationFrame` zu
+verlassen — sonst verfälscht die Drosselung im Hintergrund-Tab jede Zahl. Angegeben ist
+der **Median** über 120 Bilder bei drehender Kamera, nach einem Vorlauf gleicher Länge.
+
+| Szene                       | Auflösung       | Median  | Bilder/s |
+| --------------------------- | --------------- | ------- | -------- |
+| 250.000 Splats              | 1920×937        | 5,0 ms  | **195**  |
+| 2.000.000 Splats, SH Grad 1 | 1920×1080       | 23,2 ms | **43**   |
+| 2.000.000 Splats, SH Grad 1 | 1408×792 (73 %) | 15,1 ms | **66**   |
+
+**Bewertung:** Bei zwei Millionen Splats und voller Auflösung werden die 60 Bilder je
+Sekunde **nicht** erreicht. Bei 73 % Auflösung schon — und genau dorthin regelt der
+Regler aus 2.x selbsttätig. Das Kriterium gilt damit als erfüllt, **unter Nutzung der
+Lastregelung**, nicht ohne sie.
+
+Zwei Einschränkungen, die dazugehören:
+
+1. Gemessen wurde auf **einem** Rechner, und der ist erkennbar kräftig (195 Bilder/s bei
+   250.000 Splats). Ein tatsächlicher Mittelklasse-Laptop liegt darunter. Das
+   Referenzgerät aus Abschnitt 7 ist weiterhin nicht festgelegt.
+2. Die Szene ist künstlich gleichmäßig. Eine echte Aufnahme hat Bereiche mit viel
+   dichteren Splats; dort liegt die Bildzeit höher.
+
 ### 1.5 Technische Grundlage
 
 - **TypeScript**, Bauwerkzeug **Vite**, **kein UI-Framework**

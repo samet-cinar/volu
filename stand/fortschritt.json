@@ -1,11 +1,11 @@
 {
   "hinweis": "Von Hand gepflegt. Alles andere in stand.json wird von tools/stand.mjs aus git, package.json und einem Testlauf erzeugt.",
-  "geraet": "Erste Messung auf echter Hardware am 13.08.2026",
+  "geraet": "2 Mio. Splats, 73 % Auflösung — bei voller Auflösung 43 Bilder/s",
   "messung": {
-    "splats": 250000,
-    "fps": 195,
-    "bildzeitMs": 5.0,
-    "aufloesung": "1920×937",
+    "splats": 2000000,
+    "fps": 66,
+    "bildzeitMs": 15.1,
+    "aufloesung": "1408×792",
     "shGrad": 1
   },
   "phasen": [
@@ -26,7 +26,8 @@
         { "text": "Härtung: Richtlinie, Grenzwerte, Prüfskript", "fertig": true },
         { "text": "Referenz-Renderer und Vergleichsbild", "fertig": true },
         { "text": "Gleichheitsprüfung Shader gegen Referenz", "fertig": true },
-        { "text": "Auf echter Grafikkarte bestätigt", "fertig": true }
+        { "text": "Auf echter Grafikkarte bestätigt", "fertig": true },
+        { "text": "Abbruchkriterium bei 2 Mio. Splats gemessen", "fertig": true }
       ]
     },
     {

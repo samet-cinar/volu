@@ -19,12 +19,15 @@ const TOO_SLOW = 1.15;
 /** Erst ab so viel Luft wird wieder angehoben. */
 const ENOUGH_ROOM = 0.7;
 /**
- * Bildzeiten darüber sind kein Messwert fürs Zeichnen, sondern ein
- * unterbrochener Tab (Fensterwechsel, Auslagern, Haltepunkt im Debugger).
- * Sie werden verworfen statt eingemittelt — sonst senkt ein einziger
- * Aussetzer die Auflösung, obwohl nichts zu langsam ist.
+ * Erst ab hier gilt eine Bildzeit als Aussetzer und wird verworfen: ein
+ * Fensterwechsel oder ein Haltepunkt im Debugger dauert Sekunden.
+ *
+ * Die Grenze lag zuerst bei 100 ms — und war damit ein Fehler. Eine Szene, die
+ * ehrlich mit 8 Bildern je Sekunde läuft, hat 125 ms je Bild; der Regler warf
+ * dann **jeden** Messwert weg und regelte nie, obwohl er genau dafür da ist.
+ * Gefunden bei der Messung mit zwei Millionen Splats.
  */
-const STALL_MS = 100;
+const STALL_MS = 1000;
 
 /**
  * Entscheidet über die nächste Auflösungsskalierung.
@@ -55,26 +58,40 @@ export interface Governor {
 
 export function createGovernor(targetMs = TARGET_FRAME_MS): Governor {
   const window = new Float32Array(WINDOW);
+  const sortierhilfe = new Float32Array(WINDOW);
   let filled = 0;
   let cursor = 0;
-  let total = 0;
   let scale = MAX_SCALE;
   let sinceChange = 0;
+
+  /**
+   * Der Median der letzten Bildzeiten, nicht ihr Mittelwert.
+   *
+   * Ein Mittelwert lässt sich von einem einzelnen langen Bild verschieben;
+   * bei 30 Werten reicht ein 200-ms-Ausreißer, um die Schwelle zu reißen. Der
+   * Median ist gegen einzelne Ausreißer unempfindlich und braucht dafür keine
+   * gesonderte Aussetzer-Behandlung.
+   */
+  function median(): number {
+    if (filled === 0) return 0;
+    sortierhilfe.set(window.subarray(0, filled));
+    const teil = sortierhilfe.subarray(0, filled);
+    teil.sort();
+    return teil[filled >> 1];
+  }
 
   return {
     sample(frameMs: number): void {
       if (!(frameMs > 0) || frameMs > STALL_MS) return;
 
-      total -= window[cursor];
       window[cursor] = frameMs;
-      total += frameMs;
       cursor = (cursor + 1) % WINDOW;
       if (filled < WINDOW) filled++;
 
       sinceChange++;
       if (filled < WARMUP || sinceChange < COOLDOWN) return;
 
-      const updated = nextScale(scale, total / filled, targetMs);
+      const updated = nextScale(scale, median(), targetMs);
       if (updated !== scale) {
         scale = updated;
         sinceChange = 0;
@@ -86,12 +103,12 @@ export function createGovernor(targetMs = TARGET_FRAME_MS): Governor {
     },
 
     get frameMs(): number {
-      return filled < WARMUP ? 0 : total / filled;
+      return filled < WARMUP ? 0 : median();
     },
 
     get fps(): number {
-      const average = filled < WARMUP ? 0 : total / filled;
-      return average > 0 ? 1000 / average : 0;
+      const mitte = filled < WARMUP ? 0 : median();
+      return mitte > 0 ? 1000 / mitte : 0;
     },
   };
 }

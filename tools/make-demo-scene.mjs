@@ -23,6 +23,8 @@ const toRawScale = (s) => Math.log(s);
  * vollen unter `public/`. Der Vergleichstest der beiden Formate braucht das.
  */
 const klein = process.argv.includes('--klein');
+/** `--gross` erzeugt eine Szene in der Größenordnung, die das Abbruchkriterium nennt. */
+const gross = process.argv.includes('--gross');
 
 /**
  * Fester Zufallskeim statt `Math.random()`.
@@ -42,7 +44,7 @@ function zufallsfolge(keim) {
 }
 
 const zufall = zufallsfolge(20260813);
-const anteil = klein ? 0.06 : 1;
+const anteil = klein ? 0.06 : gross ? 8 : 1;
 const zielOrdner = klein ? '../test/fixtures/' : '../public/';
 const anzahl = (n) => Math.max(4, Math.round(n * anteil));
 
@@ -236,7 +238,7 @@ function schreibe(name, inhalt) {
   return ziel;
 }
 
-const basis = klein ? 'demo' : 'scene';
+const basis = klein ? 'demo' : gross ? 'gross' : 'scene';
 schreibe(`${basis}.ply`, schreibePly());
 schreibe(`${basis}.splat`, schreibeSplat());
 

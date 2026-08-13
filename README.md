@@ -25,8 +25,9 @@ eigene Inhaltsrichtlinie.
 
 **Grenzkosten pro Besucher: null.** Auch bei hunderttausend an einem Tag.
 
-Gemessen am 13.08.2026: **250.000 Splats bei rund 195 Bildern pro Sekunde**,
-5,0 ms Bildzeit, 1920×937 bei voller Güte.
+Gemessen am 13.08.2026: **250.000 Splats bei rund 195 Bildern pro Sekunde**.
+Bei **zwei Millionen** Splats sind es 43 Bilder/s in voller Auflösung und 66 bei
+73 % — dorthin regelt die Lastregelung von selbst.
 
 > **Stand:** Phase 0. Der Renderer zeigt fertige Aufnahmen. Die Rekonstruktion aus einem
 > Handyvideo ist Phase 1 und 2 und noch nicht gebaut.

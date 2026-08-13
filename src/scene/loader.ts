@@ -42,6 +42,14 @@ export async function loadScene(
     throw new Error(`Die Szene "${url}" konnte nicht geladen werden (HTTP ${response.status}).`);
   }
 
+  // Ein Webserver liefert bei einer unbekannten Adresse gern die Startseite
+  // statt eines 404. Ohne diese Prüfung landet HTML im Parser, und der meldet
+  // „keine .ply-Datei" — richtig, aber am eigentlichen Problem vorbei.
+  const art = response.headers.get('content-type') ?? '';
+  if (art.includes('text/html')) {
+    throw new Error(`Unter "${url}" liegt keine Szene, sondern eine Webseite. Stimmt der Pfad?`);
+  }
+
   const total = Number(response.headers.get('content-length') ?? 0);
   if (total > MAX_FILE_BYTES) {
     throw new Error(

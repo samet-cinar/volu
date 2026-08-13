@@ -3,6 +3,47 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.6.0] — 2026-08-13
+
+### Gemessen — das Abbruchkriterium der Spezifikation
+
+Bisher unbelegt, jetzt nachgeholt. Gemessen mit der neuen Seite
+`pruefung/last.html`, Median über 120 Bilder bei drehender Kamera:
+
+| Szene                       | Auflösung       | Median  | Bilder/s |
+| --------------------------- | --------------- | ------- | -------- |
+| 250.000 Splats              | 1920×937        | 5,0 ms  | **195**  |
+| 2.000.000 Splats, SH Grad 1 | 1920×1080       | 23,2 ms | **43**   |
+| 2.000.000 Splats, SH Grad 1 | 1408×792 (73 %) | 15,1 ms | **66**   |
+
+Bei zwei Millionen Splats und voller Auflösung werden die geforderten 60 Bilder je
+Sekunde **nicht** erreicht — bei 73 % schon, und genau dorthin regelt der Regler von
+selbst. Das Kriterium gilt damit als erfüllt, **unter Nutzung der Lastregelung**.
+Gemessen auf einem Rechner, und der ist erkennbar kräftig; ein echter
+Mittelklasse-Laptop liegt darunter.
+
+### Behoben
+
+- **Der Regler hat nie geregelt, wenn es wirklich langsam wurde.** Bildzeiten über
+  100 ms galten als Aussetzer und wurden verworfen — eine Szene mit 8 Bildern je
+  Sekunde (125 ms) verwarf damit _jeden_ Messwert, und die Auflösung blieb oben.
+  Genau umgekehrt gedacht. Die Grenze liegt jetzt bei 1000 ms (ein Fensterwechsel
+  dauert Sekunden), und geregelt wird über den **Median** statt den Mittelwert —
+  der ist gegen einzelne Ausreißer unempfindlich und braucht keine Sonderbehandlung.
+  Gefunden beim Messen mit zwei Millionen Splats.
+- **Ein falscher Szenenpfad meldete das Falsche.** Ein Webserver liefert bei einer
+  unbekannten Adresse gern die Startseite statt eines 404; der Parser sagte dann
+  „keine .ply-Datei" — richtig, aber am Problem vorbei. Jetzt heißt es:
+  „Unter … liegt keine Szene, sondern eine Webseite. Stimmt der Pfad?"
+
+### Neu
+
+- `pruefung/last.html` — Lastmessung, die das Zeichnen selbst antreibt und auf die
+  Grafikkarte wartet, statt sich auf `requestAnimationFrame` zu verlassen. Im
+  Hintergrund-Tab drosselt der Browser das sonst auf etwa ein Bild je Sekunde, und
+  jede Messung von außen ist wertlos.
+- `npm run scene:gross` erzeugt eine Szene mit zwei Millionen Splats.
+
 ## [0.5.1] — 2026-08-13
 
 ### Neu

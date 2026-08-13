@@ -3,7 +3,7 @@ dist/
 .wrangler/
 test/fixtures/*.ply
 test/fixtures/referenz.tatsaechlich.png
-public/scene.ply
+public/*.ply
 
 .impeccable/
 test/fixtures/*.splat

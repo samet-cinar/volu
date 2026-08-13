@@ -51,4 +51,30 @@ describe('createGovernor', () => {
     for (let i = 0; i < 400; i++) g.sample(45);
     expect(g.scale).toBeLessThan(1);
   });
+
+  it('regelt auch bei einer richtig langsamen Szene — nicht nur bei knapper', () => {
+    // Der Fehler, den es hier zu verhindern gilt: die Aussetzer-Schwelle lag
+    // bei 100 ms. Eine Szene mit 8 Bildern je Sekunde (125 ms) wurde damit
+    // komplett verworfen, und der Regler tat gar nichts — obwohl er genau
+    // dafür da ist. Gefunden bei zwei Millionen Splats.
+    const g = createGovernor();
+    for (let i = 0; i < 400; i++) g.sample(125);
+    expect(g.scale).toBeLessThan(1);
+    expect(g.fps).toBeGreaterThan(0);
+    expect(g.fps).toBeLessThan(12);
+  });
+
+  it('meldet auch bei sehr langsamen Bildern eine Bildrate statt gar keiner', () => {
+    const g = createGovernor();
+    for (let i = 0; i < 40; i++) g.sample(250);
+    expect(g.frameMs).toBeCloseTo(250, 0);
+  });
+
+  it('verwirft weiterhin echte Aussetzer — einen Fensterwechsel von Sekunden', () => {
+    const g = createGovernor();
+    for (let i = 0; i < 40; i++) g.sample(16.7);
+    const vorher = g.frameMs;
+    g.sample(4000);
+    expect(g.frameMs).toBeCloseTo(vorher, 3);
+  });
 });
