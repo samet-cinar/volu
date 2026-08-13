@@ -3,6 +3,38 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.12.0] — 2026-08-13
+
+### Geändert — die Steuerung ist in drei Teile zerlegt
+
+`controls.ts` waren 285 Zeilen, in denen Browser-Ereignisse und Kameralogik
+durcheinanderliefen. Jetzt:
+
+| Datei         | weiß                                       | weiß **nicht**     |
+| ------------- | ------------------------------------------ | ------------------ |
+| `bewegung.ts` | wie sich eine Kamera bewegt (rein, 163 Z.) | nichts vom Browser |
+| `eingabe.ts`  | was der Besucher tut (169 Z.)              | nichts von Kameras |
+| `controls.ts` | die Naht zwischen beiden (104 Z.)          | —                  |
+
+Der Gewinn ist nicht Ordnung, sondern **Prüfbarkeit**: die Zeitschritte für
+Tasten, Nachlauf und Leerlauf steckten vorher im Ereigniscode und waren ohne
+Browser nicht erreichbar. Sie sind jetzt reine Funktionen mit zehn neuen Tests —
+darunter, dass Pfeiltaste und Buchstabe dasselbe tun, dass sich zwei
+gegensätzliche Tasten aufheben und dass die Kamera auch nach 500 gehaltenen
+Schritten nicht über den Pol kippt.
+
+### Neu — die Verdrahtung selbst wird geprüft
+
+`test/controlsVerdrahtung.test.ts` baut eine Zeichenfläche nach und feuert echte
+Ereignisfolgen: ziehen, kneifen, Rad, Taste halten, Fokus verlieren, lösen.
+Vierzehn Fälle, ohne Browser.
+
+Das ist keine Zierde: geprüft wurde die Aufteilung zuerst im Browser, und dort
+bewegte sich nichts — in einem Hintergrund-Tab drosselt Chrome die
+Zeichenschleife auf etwa ein Bild je Sekunde, ein funktionierender Regler sieht
+dann genauso aus wie ein kaputter. Die Gegenprobe: vertauscht man Drehen und
+Schieben, fallen drei der vierzehn Fälle.
+
 ## [0.11.0] — 2026-08-13
 
 ### Neu — die Szene erscheint, während sie lädt

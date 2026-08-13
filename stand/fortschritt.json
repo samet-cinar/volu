@@ -81,6 +81,10 @@
         {
           "text": "Stufenweises Nachladen — die Szene erscheint, während sie lädt",
           "fertig": true
+        },
+        {
+          "text": "Steuerung geteilt: Eingabe, Bewegung, Naht",
+          "fertig": true
         }
       ]
     },
@@ -128,11 +132,6 @@
       "text": "Name und .ai-Domain endgültig festlegen",
       "wer": "Samet",
       "gewicht": "hoch"
-    },
-    {
-      "text": "controls.ts teilen — 285 Zeilen, mischt Ereignisse und Kameralogik",
-      "wer": "Claude",
-      "gewicht": "mittel"
     }
   ]
 }
