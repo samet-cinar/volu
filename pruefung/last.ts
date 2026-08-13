@@ -10,7 +10,9 @@
  * Gemessen wird der **Median**, nicht der Mittelwert: einzelne lange Bilder
  * (Speicherbereinigung, Treiber) sollen die Aussage nicht verschieben.
  *
- * Aufruf: `npm run dev`, dann `/pruefung/last.html?szene=gross.ply`
+ * Aufruf: `npm run dev`, dann `/pruefung/last.html?szene=/pruefung/szenen/gross.ply`
+ * (die große Szene entsteht mit `npm run scene:gross` und liegt bewusst außerhalb
+ * von `public/` — siehe `npm run check:grenzen`).
  */
 import { initGpu } from '../src/gpu/device';
 import { createRenderer } from '../src/gpu/renderer';

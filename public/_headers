@@ -14,3 +14,7 @@
 /*.ply
   Cache-Control: public, max-age=3600
   Content-Type: application/octet-stream
+
+/*.splat
+  Cache-Control: public, max-age=3600
+  Content-Type: application/octet-stream

@@ -68,6 +68,8 @@ wird im Tab gelesen und verlässt das Gerät nicht. Über das Format entscheidet
 | `npm test`               | 143 Tests, unter einer Sekunde, ohne Browser                       |
 | `npm run build`          | Typprüfung und Auslieferungsstand nach `dist/`                     |
 | `npm run check:security` | prüft `dist/` gegen das eigene Sicherheitsversprechen              |
+| `npm run check:grenzen`  | prüft `dist/` gegen die Grenzen der Veröffentlichung               |
+| `npm run deploy`         | veröffentlicht `dist/` (braucht Anmeldung, siehe unten)            |
 | `npm run scene:demo`     | Demo-Szene neu erzeugen (schreibt `.ply` **und** `.splat`)         |
 | `npm run stand`          | Stand-Daten aus Git, Version und Testlauf erzeugen                 |
 | `/stand/`                | im Entwicklungsserver: **Stand-Bildschirm** mit laufender Szene    |
@@ -97,6 +99,25 @@ src/gpu/      Anbindung, Pipeline, Shader, Regler     braucht eine Grafikkarte
 Der Leitgedanke: **alles, was ohne Grafikkarte auskommt, ist eine reine Funktion und hat
 einen Test.** Deshalb laufen 143 Tests in unter einer Sekunde in Node, ganz ohne Browser.
 Näheres in [ARCHITECTURE.md](ARCHITECTURE.md).
+
+## Veröffentlichen
+
+```bash
+npm run verify     # muss durchlaufen — sonst nicht veröffentlichen
+npm run deploy
+```
+
+Zwei Dinge, die dabei schon Zeit gekostet haben und deshalb hier stehen:
+
+- **`--branch main` ist nicht optional.** Ohne das Kennzeichen landet der Stand auf
+  einer Vorschau-Adresse statt auf der Produktionsdomain. Die Ausgabe sieht in beiden
+  Fällen nach Erfolg aus. Der Befehl in `package.json` hat es fest eingebaut — wer ihn
+  von Hand tippt, vergisst es. Danach immer die Produktionsdomain im Browser prüfen.
+- **Keine Datei über 25 MiB.** Cloudflare Pages lehnt sie ab, und zwar erst nach
+  Minuten Hochladen. `public/` wird beim Bau unverändert kopiert, also gehört dort
+  nichts hinein, was nur zum Messen da ist — Prüfszenen liegen unter
+  `pruefung/szenen/` und sind im Auslieferungsstand nie dabei. `npm run check:grenzen`
+  lässt den Bau scheitern, bevor der Anbieter es tut.
 
 ## Sicherheit in drei Sätzen
 

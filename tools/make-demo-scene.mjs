@@ -23,7 +23,14 @@ const toRawScale = (s) => Math.log(s);
  * vollen unter `public/`. Der Vergleichstest der beiden Formate braucht das.
  */
 const klein = process.argv.includes('--klein');
-/** `--gross` erzeugt eine Szene in der Größenordnung, die das Abbruchkriterium nennt. */
+/**
+ * `--gross` erzeugt eine Szene in der Größenordnung, die das Abbruchkriterium nennt.
+ *
+ * Sie landet bewusst **nicht** unter `public/`: Cloudflare Pages nimmt keine Datei
+ * über 25 MiB an, und `public/` wird beim Bau unverändert nach `dist/` kopiert. Eine
+ * 184-MB-Datei dort lässt die Veröffentlichung scheitern. Unter `pruefung/` liegt sie
+ * im Entwicklungsserver trotzdem erreichbar — und ist im Auslieferungsstand nie dabei.
+ */
 const gross = process.argv.includes('--gross');
 
 /**
@@ -45,7 +52,7 @@ function zufallsfolge(keim) {
 
 const zufall = zufallsfolge(20260813);
 const anteil = klein ? 0.06 : gross ? 8 : 1;
-const zielOrdner = klein ? '../test/fixtures/' : '../public/';
+const zielOrdner = klein ? '../test/fixtures/' : gross ? '../pruefung/szenen/' : '../public/';
 const anzahl = (n) => Math.max(4, Math.round(n * anteil));
 
 /** Die Splats in menschenlesbarer Form. Die Umrechnung passiert erst beim Schreiben. */

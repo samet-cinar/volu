@@ -3,6 +3,33 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.6.1] — 2026-08-13
+
+### Behoben — die Veröffentlichung wäre gescheitert
+
+`npm run scene:gross` legte seine Prüfszene unter `public/` ab, und `public/` wird
+beim Bau **unverändert** nach `dist/` kopiert. Im Auslieferungsstand lagen damit
+184 MB `gross.ply` und 64 MB `gross.splat`. Cloudflare Pages nimmt keine Datei über
+**25 MiB** an — und meldet das erst nach Minuten Hochladen. Gefunden beim Vorbereiten
+der ersten Veröffentlichung, nicht bei ihr.
+
+- Prüfszenen liegen jetzt unter `pruefung/szenen/` und sind im Auslieferungsstand nie
+  dabei. Im Entwicklungsserver bleiben sie erreichbar:
+  `/pruefung/last.html?szene=/pruefung/szenen/gross.ply`.
+- `npm run check:grenzen` prüft `dist/` gegen die Grenzen des Anbieters (25 MiB je
+  Datei, 20.000 Dateien) und läuft in `npm run verify` mit. Dazu eine Warnschwelle bei
+  20 MiB: die Demo-Szene liegt bei 21,9 MiB, eine weitere Ordnung
+  Kugelflächenfunktionen würde sie über die harte Grenze heben.
+
+### Neu
+
+- `npm run deploy` mit fest eingebautem `--branch main`. Ohne dieses Kennzeichen
+  landet der Stand auf einer Vorschau-Adresse statt auf der Produktionsdomain, und die
+  Ausgabe sieht in beiden Fällen nach Erfolg aus — dieselbe Falle hat bei einem
+  anderen Projekt schon einmal zugeschlagen.
+- `_headers` setzt Zwischenspeicher und Inhaltstyp jetzt auch für `.splat`, nicht nur
+  für `.ply`.
+
 ## [0.6.0] — 2026-08-13
 
 ### Gemessen — das Abbruchkriterium der Spezifikation

@@ -1,6 +1,6 @@
 {
   "name": "volu",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "type": "module",
   "description": "Begehbare 3D-Aufnahmen im Browser — gerechnet auf dem Gerät des Besuchers, ohne Upload und ohne Konto.",
@@ -19,10 +19,12 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check:security": "node scripts/check-security.mjs",
+    "check:grenzen": "node scripts/check-grenzen.mjs",
+    "deploy": "wrangler pages deploy dist --project-name volu --branch main",
     "scene:demo": "node tools/make-demo-scene.mjs",
     "scene:gross": "node tools/make-demo-scene.mjs --gross",
     "stand": "node tools/stand.mjs",
-    "verify": "npm run format:check && npm run lint && npm run build && npm run test && npm run check:security"
+    "verify": "npm run format:check && npm run lint && npm run build && npm run test && npm run check:security && npm run check:grenzen"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
