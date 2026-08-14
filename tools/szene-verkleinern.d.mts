@@ -29,8 +29,12 @@ export interface VerkleinernOptionen {
   maxBytes?: number;
   /** Zeilen, die als `comment` in den Dateikopf wandern (Herkunft, Lizenz). */
   kommentare?: string[];
-  /** Szene um 180 Grad um die x-Achse kippen. Verlangt `shGrad: 0`. */
+  /** Szene um 180 Grad um die x-Achse kippen. */
   kippen?: boolean;
+  /** Splats jenseits dieses Perzentils vom Median-Mittelpunkt wegwerfen. */
+  beschneiden?: number;
+  /** Nadeln entfernen: längster Halbmesser über diesem Vielfachen des mittleren. */
+  nadeln?: number;
 }
 
 export interface VerkleinernBericht {
@@ -39,6 +43,8 @@ export interface VerkleinernBericht {
   gradVorher: number;
   gradNachher: number;
   ausgeduennt: number;
+  beschnitten: number;
+  nadeln: number;
 }
 
 export function verkleinere(

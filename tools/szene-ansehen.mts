@@ -36,10 +36,14 @@ const scene = parseScene(
   basename(eingabe),
 );
 
+const rahmen = frameScene(scene, breite / hoehe);
 const kamera = {
-  ...frameScene(scene, breite / hoehe),
+  ...rahmen,
   yaw: wert('yaw', 0.6),
   pitch: wert('pitch', 0.35),
+  // Der Bildausschnitt umfasst immer die ganze Szene. Bei einer Aufnahme im
+  // Freien ist das zu weit weg, um etwas zu erkennen — deshalb ein Faktor.
+  distance: rahmen.distance * wert('abstand', 1),
 };
 
 const start = performance.now();

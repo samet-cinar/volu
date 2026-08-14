@@ -278,6 +278,91 @@ describe('Werkzeug an der Kommandozeile', () => {
   it('meldet vorher und nachher mit Splatzahl, Grad und Größe', () => {
     expect(ausgabe).toMatch(/vorher\s+15\.000 Splats, SH Grad 1, [\d.]+ MiB/);
     expect(ausgabe).toMatch(/nachher\s+15\.000 Splats, SH Grad 0, [\d.]+ MiB/);
-    expect(ausgabe).toMatch(/nichts ausgedünnt/);
+    expect(ausgabe).toMatch(/nichts entfernt/);
+  });
+});
+
+describe('verkleinere — beschneiden', () => {
+  /**
+   * Eine Wolke mit einem dichten Kern und wenigen weit entfernten Splats —
+   * genau die Lage, die im Freien entsteht: der Horizont bläht den
+   * umschließenden Quader auf und macht jede Bildeinstellung unbrauchbar.
+   */
+  function macheMitAusreissern(kern: number, fern: number): ArrayBuffer {
+    const props = [
+      'x',
+      'y',
+      'z',
+      'f_dc_0',
+      'f_dc_1',
+      'f_dc_2',
+      'opacity',
+      'scale_0',
+      'scale_1',
+      'scale_2',
+      'rot_0',
+      'rot_1',
+      'rot_2',
+      'rot_3',
+    ];
+    const n = kern + fern;
+    const kopf =
+      `ply\nformat binary_little_endian 1.0\nelement vertex ${n}\n` +
+      props.map((p) => `property float ${p}\n`).join('') +
+      'end_header\n';
+    const zeilen: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const weit = i >= kern;
+      const r = weit ? 1000 + i : (i % 10) * 0.1;
+      zeilen.push(r, 0, 0, 0, 0, 0, 2, -3, -3, -3, 1, 0, 0, 0);
+    }
+    const out = Buffer.concat([
+      Buffer.from(kopf, 'ascii'),
+      Buffer.from(new Float32Array(zeilen).buffer),
+    ]);
+    return alsArrayBuffer(out);
+  }
+
+  it('wirft die weit entfernten Splats weg und behält den Kern', () => {
+    const { datei, bericht } = verkleinere(macheMitAusreissern(950, 50), {
+      shGrad: 0,
+      beschneiden: 95,
+    });
+    expect(bericht.beschnitten).toBeGreaterThan(0);
+    const scene = parsePly(alsArrayBuffer(datei));
+    const xs = Array.from(scene.positions.filter((_, i) => i % 3 === 0));
+    // Kein einziger der weit entfernten darf überlebt haben.
+    expect(Math.max(...xs)).toBeLessThan(100);
+    expect(scene.count).toBeGreaterThan(900);
+  });
+
+  it('lässt ohne Angabe alles stehen', () => {
+    const { bericht } = verkleinere(macheMitAusreissern(950, 50), { shGrad: 0 });
+    expect(bericht.beschnitten).toBe(0);
+    expect(bericht.nachher.splats).toBe(1000);
+  });
+
+  it('misst vom Median aus, damit die Ausreißer die Mitte nicht verziehen', () => {
+    // 900 Splats dicht beieinander, 100 weit weg. Der **Mittelwert** läge bei
+    // rund 195 und damit weit außerhalb jeder Häufung; der Median bleibt im
+    // Kern. Nur deshalb ist der Abstand überhaupt aussagekräftig.
+    const { datei, bericht } = verkleinere(macheMitAusreissern(900, 100), {
+      shGrad: 0,
+      beschneiden: 90,
+    });
+    expect(bericht.beschnitten).toBe(100);
+    const scene = parsePly(alsArrayBuffer(datei));
+    const xs = Array.from(scene.positions.filter((_, i) => i % 3 === 0));
+    expect(Math.max(...xs)).toBeLessThan(100);
+  });
+
+  it('behält an der Grenze genau den Anteil, der verlangt ist', () => {
+    // Der Abzählfehler, der zuerst drin war: beim 95. Perzentil ist der erste
+    // Ausreißer genau die Grenze und rutschte mit durch.
+    const { bericht } = verkleinere(macheMitAusreissern(950, 50), {
+      shGrad: 0,
+      beschneiden: 95,
+    });
+    expect(bericht.nachher.splats).toBe(950);
   });
 });

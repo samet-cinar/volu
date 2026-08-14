@@ -3,6 +3,29 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.16.0] — 2026-08-14
+
+### Neu — Ausreißer beschneiden und Nadeln entfernen
+
+Eine Aufnahme im Freien erzeugt am Horizont Splats, die nichts zeigen, aber alles
+verderben: sie blähen den umschließenden Quader auf, und der Blickausschnitt
+richtet sich danach. Beim Leuchtturm lag der halbe Abstand bei 6,7 Einheiten und
+der größte bei 182 — **ein Prozent der Splats machte das Bild unbrauchbar.**
+
+- `--beschneiden <perzentil>` wirft weg, was weiter als das Perzentil vom
+  **Median**-Mittelpunkt entfernt liegt. Median, nicht Mittelwert: sonst zögen die
+  Ausreißer genau die Mitte weg, gegen die man sie misst.
+- `--nadeln <verhältnis>` entfernt Splats, deren längster Halbmesser den
+  **mittleren** um mehr als das Verhältnis übertrifft. Gemessen wird bewusst
+  `größter / mittlerer` — `größter / kleinster` träfe die flachen **Scheiben** mit,
+  und die sind genau richtig für eine Oberfläche.
+- `npm run szene:ansehen` bekommt `--abstand`, weil der Bildausschnitt immer die
+  ganze Szene umfasst und das im Freien zu weit weg ist.
+
+**Ein Abzählfehler, den ein Test gefunden hat:** beim 95. Perzentil ist der erste
+Ausreißer genau die Grenze und rutschte mit durch. Der Index muss den letzten
+Splat treffen, der noch drinbleibt.
+
 ## [0.15.0] — 2026-08-14
 
 ### Neu — die Voruntersuchung, damit kein Abend an einer schlechten Aufnahme hängt

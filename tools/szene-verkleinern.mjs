@@ -189,8 +189,79 @@ function waehleEigenschaften(props, gradZiel) {
   return { behalten, namenNeu, gradDatei: gradAusAnzahl(restIndizes.length) };
 }
 
+/**
+ * Wirft weg, was weiter als das `perzentil` vom Mittelpunkt entfernt liegt.
+ *
+ * **Wozu:** eine Rekonstruktion im Freien erzeugt am Horizont und im Himmel
+ * Splats, die nichts zeigen, aber alles verderben — sie blähen den
+ * umschließenden Quader auf, und der Blickausschnitt richtet sich danach. Beim
+ * Leuchtturm lag der halbe Abstand bei 6,7 Einheiten und der größte bei 182:
+ * ein Prozent der Splats hat das Bild unbrauchbar gemacht.
+ *
+ * Der Mittelpunkt ist der **Median**, nicht der Mittelwert — sonst zögen die
+ * Ausreißer genau die Mitte weg, gegen die man sie messen will.
+ */
+function innerhalb(roh, { anzahl, props, datenAb }, perzentil) {
+  const stride = props.length;
+  const [ix, iy, iz] = ['x', 'y', 'z'].map((n) => props.indexOf(n));
+  const lies = (i, slot) => roh.getFloat32(datenAb + (i * stride + slot) * 4, true);
+
+  const median = (werte) => {
+    const s = Float64Array.from(werte).sort();
+    return s[Math.floor(s.length / 2)];
+  };
+  const mitte = [ix, iy, iz].map((slot) =>
+    median(Array.from({ length: anzahl }, (_, i) => lies(i, slot))),
+  );
+
+  const abstand = new Float64Array(anzahl);
+  for (let i = 0; i < anzahl; i++) {
+    abstand[i] = Math.hypot(lies(i, ix) - mitte[0], lies(i, iy) - mitte[1], lies(i, iz) - mitte[2]);
+  }
+  // Der Index muss den **letzten** Splat treffen, der noch drinbleibt. Nimmt
+  // man `floor(anzahl * perzentil / 100)`, ist das bereits der erste Ausreißer,
+  // und der rutscht dann mit durch.
+  const sortiert = Float64Array.from(abstand).sort();
+  const index = Math.max(0, Math.ceil((anzahl * perzentil) / 100) - 1);
+  const grenze = sortiert[Math.min(anzahl - 1, index)];
+
+  const behalten = [];
+  for (let i = 0; i < anzahl; i++) if (abstand[i] <= grenze) behalten.push(i);
+  return { behalten, grenze, mitte };
+}
+
+/**
+ * Findet die **Nadeln**: Splats, deren längster Halbmesser den mittleren um mehr
+ * als `verhaeltnis` übertrifft.
+ *
+ * Zu unterscheiden von einer **Scheibe** — die ist flach (ein Halbmesser winzig,
+ * die anderen beiden ähnlich) und genau richtig für eine Oberfläche. Eine Nadel
+ * hat dagegen **einen** langen und zwei kurze Halbmesser und zeigt nichts an;
+ * sie entsteht dort, wo die Tiefe schlecht bestimmt ist, und schießt als heller
+ * Strich quer durchs Bild. Beim Leuchtturm waren es die weißen Striche über dem
+ * Dschungel.
+ *
+ * Gemessen wird also `groesster / mittlerer` — nicht `groesster / kleinster`,
+ * denn das trifft die Scheiben mit.
+ */
+function nadeln(roh, { anzahl, props, datenAb }, verhaeltnis) {
+  const stride = props.length;
+  const is = ['scale_0', 'scale_1', 'scale_2'].map((n) => props.indexOf(n));
+  if (is.some((i) => i < 0)) return new Set();
+
+  const raus = new Set();
+  for (let i = 0; i < anzahl; i++) {
+    const basis = datenAb + i * stride * 4;
+    const s = is
+      .map((slot) => Math.exp(roh.getFloat32(basis + slot * 4, true)))
+      .sort((a, b) => a - b);
+    if (s[2] > s[1] * verhaeltnis) raus.add(i);
+  }
+  return raus;
+}
+
 /** Die `zielAnzahl` wirkungsvollsten Splats, wieder in Dateireihenfolge. */
-function waehleSplats(roh, { anzahl, props, datenAb }, zielAnzahl) {
+function waehleSplats(roh, { anzahl, props, datenAb }, zielAnzahl, beschnitten = null) {
   const io = props.indexOf('opacity');
   const is = ['scale_0', 'scale_1', 'scale_2'].map((n) => props.indexOf(n));
   if (io < 0 || is.some((i) => i < 0)) {
@@ -202,7 +273,11 @@ function waehleSplats(roh, { anzahl, props, datenAb }, zielAnzahl) {
     const basis = datenAb + i * stride * 4;
     bewertet[i] = wirkung((slot) => roh.getFloat32(basis + slot * 4, true), io, is);
   }
-  return Array.from({ length: anzahl }, (_, i) => i)
+  const kandidaten = beschnitten
+    ? beschnitten.behalten
+    : Array.from({ length: anzahl }, (_, i) => i);
+  return kandidaten
+    .slice()
     .sort((a, b) => bewertet[b] - bewertet[a])
     .slice(0, zielAnzahl)
     .sort((a, b) => a - b);
@@ -225,6 +300,23 @@ export function verkleinere(buffer, optionen = {}) {
   const { behalten, namenNeu } = waehleEigenschaften(props, gradNachher);
   const spalten = optionen.kippen ? kippSpalten(namenNeu, gradNachher) : null;
 
+  // Erst beschneiden, dann ausdünnen: was ohnehin wegfällt, soll den Platz
+  // nicht mitbestimmen.
+  const beschnitten =
+    optionen.beschneiden && optionen.beschneiden < 100
+      ? innerhalb(roh, kopfDaten, optionen.beschneiden)
+      : null;
+
+  // Nadeln fliegen zusätzlich raus, unabhängig davon, wo sie liegen.
+  const spitzen = optionen.nadeln ? nadeln(roh, kopfDaten, optionen.nadeln) : new Set();
+  const uebrig =
+    (beschnitten ? beschnitten.behalten : null)?.filter((i) => !spitzen.has(i)) ??
+    (spitzen.size > 0
+      ? Array.from({ length: anzahl }, (_, i) => i).filter((i) => !spitzen.has(i))
+      : null);
+  const gefiltert = uebrig ? { behalten: uebrig } : null;
+  const nachSchnitt = gefiltert ? gefiltert.behalten.length : anzahl;
+
   // ---- Wie viele Splats passen noch? ---------------------------------------
   const strideNeu = behalten.length;
   const kopf = (n, kommentare) =>
@@ -238,10 +330,11 @@ export function verkleinere(buffer, optionen = {}) {
   const kopfBytes = Buffer.byteLength(kopf(anzahl, [...kommentare, 'x'.repeat(60)]), 'ascii');
   const maxBytes = optionen.maxBytes ?? Infinity;
   const passt = Math.floor((maxBytes - kopfBytes) / (strideNeu * 4));
-  const zielAnzahl = Math.max(1, Math.min(anzahl, passt));
+  const zielAnzahl = Math.max(1, Math.min(nachSchnitt, passt));
 
   // `null` heißt: alle behalten, ohne Umweg über eine Indexliste.
-  const indizes = zielAnzahl >= anzahl ? null : waehleSplats(roh, kopfDaten, zielAnzahl);
+  let indizes = zielAnzahl >= anzahl ? null : waehleSplats(roh, kopfDaten, zielAnzahl, gefiltert);
+  if (!indizes && gefiltert) indizes = gefiltert.behalten;
   const gradVorher = gradDatei;
 
   // ---- Schreiben -----------------------------------------------------------
@@ -249,7 +342,9 @@ export function verkleinere(buffer, optionen = {}) {
   const alleKommentare = [
     ...kommentare,
     `verkleinert mit tools/szene-verkleinern.mjs: ` +
-      `${anzahl} -> ${anzahlNeu} Splats, SH Grad ${gradVorher} -> ${gradNachher}`,
+      `${anzahl} -> ${anzahlNeu} Splats, SH Grad ${gradVorher} -> ${gradNachher}` +
+      (beschnitten ? `, beschnitten beim ${optionen.beschneiden}. Perzentil` : '') +
+      (spitzen.size > 0 ? `, ${spitzen.size} Nadeln entfernt` : ''),
   ];
   const kopfText = kopf(anzahlNeu, alleKommentare);
   const daten = Buffer.alloc(anzahlNeu * strideNeu * 4);
@@ -275,6 +370,8 @@ export function verkleinere(buffer, optionen = {}) {
       gradVorher,
       gradNachher,
       ausgeduennt: anzahl - anzahlNeu,
+      beschnitten: beschnitten ? anzahl - beschnitten.behalten.length : 0,
+      nadeln: spitzen.size,
     },
   };
 }
@@ -305,6 +402,8 @@ if (direktAufgerufen) {
       shGrad: sh === undefined ? undefined : Number(sh),
       maxBytes: mib * 1024 * 1024,
       kippen: args.includes('--kippen'),
+      beschneiden: Number(wert('beschneiden', '100')),
+      nadeln: wert('nadeln', undefined) === undefined ? undefined : Number(wert('nadeln', '0')),
       kommentare: [
         ...(wert('quelle', '') || '').split('|').filter(Boolean),
         ...(args.includes('--kippen') ? ['um 180 Grad um die x-Achse gekippt'] : []),
@@ -318,6 +417,11 @@ if (direktAufgerufen) {
   console.log(`${eingabe}
   vorher   ${zahl(bericht.vorher.splats)} Splats, SH Grad ${bericht.gradVorher}, ${mibVon(bericht.vorher.bytes)}
   nachher  ${zahl(bericht.nachher.splats)} Splats, SH Grad ${bericht.gradNachher}, ${mibVon(bericht.nachher.bytes)}
-  ${bericht.ausgeduennt > 0 ? `ausgedünnt: ${zahl(bericht.ausgeduennt)} Splats mit der geringsten Wirkung` : 'nichts ausgedünnt — der gesenkte Grad hat gereicht'}
+  ${
+    bericht.beschnitten > 0
+      ? `beschnitten: ${zahl(bericht.beschnitten)} Splats weit außerhalb
+  `
+      : ''
+  }${bericht.ausgeduennt > 0 ? `entfernt insgesamt: ${zahl(bericht.ausgeduennt)} Splats` : 'nichts entfernt — der gesenkte Grad hat gereicht'}
   geschrieben: ${aus}`);
 }
