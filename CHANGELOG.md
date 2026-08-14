@@ -3,6 +3,28 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.15.0] — 2026-08-14
+
+### Neu — die Voruntersuchung, damit kein Abend an einer schlechten Aufnahme hängt
+
+`--nur-posen` hält nach der Posenschätzung an: **zwei Minuten statt dreißig**, um
+zu erfahren, ob eine Aufnahme taugt. Die geleistete Arbeit bleibt dabei liegen —
+passt es, läuft derselbe Aufruf ohne den Schalter weiter, ohne die Bilder neu zu
+zerlegen oder COLMAP zu wiederholen.
+
+Der Anlass war ein Fehlschlag: ein 12-Sekunden-Zimmervideo lief dreißig Minuten
+durch und ergab Nebel. Die Zahlen, die das vorher gesagt hätten, standen längst
+da — sie waren nur zu spät zu sehen:
+
+| Zahl                | Zimmervideo | Drohnenumrundung |
+| ------------------- | ----------- | ---------------- |
+| registrierte Bilder | 170 von 240 | **200 von 200**  |
+| Punkte              | 15.211      | **96.651**       |
+| Rückprojektion      | 1,11 px     | **0,53 px**      |
+
+Dazu eine zweite Warnung, die dem Zimmervideo gefehlt hat: **über 1,0 Bildpunkten
+Rückprojektion** heißt fast immer Bewegungsunschärfe.
+
 ## [0.14.0] — 2026-08-14
 
 ### Geändert — die Aufnahme auf der Startseite ist doppelt so dicht

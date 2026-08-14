@@ -25,6 +25,15 @@ const zahl = (n) => Number(n).toLocaleString('de-DE');
  * Blickwinkel statt einer Umrundung.
  */
 export function gewinneBilder({ lauf, gefunden, sage }, { eingabe, bilderOrdner, anzahl, breite }) {
+  // Schon zerlegt? Dann nicht noch einmal. Das macht die Voruntersuchung
+  // (`--nur-posen`) erst nuetzlich: der zweite Aufruf setzt dort an, wo der
+  // erste aufgehoert hat.
+  const vorhanden = readdirSync(bilderOrdner);
+  if (vorhanden.length >= 20) {
+    sage(`  ${vorhanden.length} Bilder liegen schon da — uebersprungen.`);
+    return vorhanden.length;
+  }
+
   if (statSync(eingabe).isDirectory()) {
     for (const name of readdirSync(eingabe)) {
       if (!/\.(jpe?g|png)$/i.test(name)) continue;
@@ -69,6 +78,13 @@ export function gewinneBilder({ lauf, gefunden, sage }, { eingabe, bilderOrdner,
 /** Schritt 2: COLMAP schätzt, wo die Kamera bei jedem Bild stand. */
 export function schaetzePosen({ lauf, gefunden, sage }, { arbeit, bilderOrdner, anzahlBilder }) {
   const db = join(arbeit, 'db.db');
+  const fertigesModell = join(arbeit, 'sparse', '0');
+  if (existsSync(fertigesModell)) {
+    sage('  Posen liegen schon da — uebersprungen.');
+    berichteModell({ lauf, gefunden, sage }, fertigesModell, anzahlBilder);
+    return fertigesModell;
+  }
+
   const abgleich = waehleAbgleich(anzahlBilder);
   sage(`  Abgleich: ${abgleich}`);
 
@@ -94,23 +110,34 @@ export function schaetzePosen({ lauf, gefunden, sage }, { arbeit, bilderOrdner, 
     );
   }
 
+  berichteModell({ lauf, gefunden, sage }, modell, anzahlBilder);
+  return modell;
+}
+
+/** Sagt, was COLMAP geschafft hat — und ob das reicht. */
+function berichteModell({ lauf, gefunden, sage }, modell, anzahlBilder) {
   const bericht = leseModellBericht(lauf(gefunden.colmap, ['model_analyzer', '--path', modell]));
   if (bericht.bilder === null) {
     // Lieber zugeben, dass die Zahl fehlt, als eine falsche melden.
     sage('  (COLMAPs Bericht war nicht lesbar — das Modell steht trotzdem.)');
-  } else {
-    sage(
-      `  ${zahl(bericht.bilder)} von ${zahl(anzahlBilder)} Bildern registriert, ` +
-        `${zahl(bericht.punkte)} Punkte, Rückprojektion ${bericht.rueckprojektionPx} px`,
-    );
-    if (bericht.bilder < anzahlBilder * 0.8) {
-      sage(
-        '  ! Weniger als vier Fünftel der Bilder konnten eingeordnet werden.\n' +
-          '    Das Ergebnis wird lückenhaft. Meist hilft langsamer filmen.',
-      );
-    }
+    return;
   }
-  return modell;
+  sage(
+    `  ${zahl(bericht.bilder)} von ${zahl(anzahlBilder)} Bildern registriert, ` +
+      `${zahl(bericht.punkte)} Punkte, Rückprojektion ${bericht.rueckprojektionPx} px`,
+  );
+  if (bericht.bilder < anzahlBilder * 0.8) {
+    sage(
+      '  ! Weniger als vier Fünftel der Bilder konnten eingeordnet werden.\n' +
+        '    Das Ergebnis wird lückenhaft. Meist hilft langsamer filmen.',
+    );
+  }
+  if (bericht.rueckprojektionPx !== null && bericht.rueckprojektionPx > 1) {
+    sage(
+      `  ! Rückprojektion ${bericht.rueckprojektionPx} px — über 1,0 heißt meist\n` +
+        '    Bewegungsunschärfe. Langsamer schwenken, mehr Licht.',
+    );
+  }
 }
 
 /** Schritt 3: Brush rechnet aus Bildern und Posen die Splats. */

@@ -21,6 +21,7 @@
  * Aufruf und Schalter: `docs/aufnehmen.md`. Kurz:
  *   npm run rekonstruieren -- <video.mp4|bilderordner> --aus szene.ply
  *   npm run rekonstruieren -- --nur-pruefen
+ *   npm run rekonstruieren -- video.mov --nur-posen   (Voruntersuchung, ~2 Minuten)
  */
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
@@ -165,6 +166,19 @@ if (!direktAufgerufen) {
 
   schritt(2, 'Kameraposen schätzen (COLMAP)');
   const modell = schaetzePosen(kasten, { arbeit, bilderOrdner, anzahlBilder });
+
+  if (schalter('nur-posen')) {
+    console.log(`
+Voruntersuchung beendet - die Splats wurden bewusst nicht gerechnet.
+
+  Taugt die Aufnahme? Zwei Zahlen entscheiden:
+    - registrierte Bilder: unter vier Fuenfteln wird das Ergebnis lueckenhaft
+    - Rueckprojektion: unter 0,7 px ist gut, ueber 1,0 px heisst Bewegungsunschaerfe
+
+  Passt beides, denselben Aufruf ohne --nur-posen wiederholen. Die Bilder und
+  Posen bleiben liegen, COLMAP laeuft dann nicht noch einmal.`);
+    process.exit(0);
+  }
 
   schritt(3, 'Splats rechnen (Brush)');
   const shGrad = wert('sh', '1');

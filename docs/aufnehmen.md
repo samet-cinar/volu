@@ -60,9 +60,21 @@ ist der billigste Qualitätsgewinn, den es gibt.
 ## Der Befehl
 
 ```bash
-npm run rekonstruieren -- --nur-pruefen      # sind alle Werkzeuge da?
-npm run rekonstruieren -- mein-video.mov --aus meine-szene.ply
+npm run rekonstruieren -- --nur-pruefen                    # sind alle Werkzeuge da?
+npm run rekonstruieren -- video.mov --nur-posen            # taugt die Aufnahme? (~2 Min.)
+npm run rekonstruieren -- video.mov --aus szene.ply        # ganz durchrechnen
 ```
+
+**Immer erst `--nur-posen`.** Es hält nach der Posenschätzung an und nennt zwei
+Zahlen, die vorhersagen, was herauskommt:
+
+| Zahl                | gut      | grenzwertig | Beispiel aus der Praxis                  |
+| ------------------- | -------- | ----------- | ---------------------------------------- |
+| registrierte Bilder | 100 %    | unter 80 %  | Drohnenumrundung 200/200, Zimmer 170/240 |
+| Rückprojektion      | < 0,7 px | > 1,0 px    | Drohnenumrundung 0,53, Zimmer 1,11       |
+
+Die geleistete Arbeit bleibt liegen: passt es, läuft derselbe Aufruf ohne
+`--nur-posen` weiter, ohne die Bilder neu zu zerlegen oder COLMAP zu wiederholen.
 
 Was dabei passiert, in fünf Schritten: Bilder aus dem Video, Kameraposen mit
 COLMAP, Splats mit Brush, verkleinern auf unter 25 MiB, Vorschaubild. Auf einer
