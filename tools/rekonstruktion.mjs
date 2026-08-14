@@ -28,6 +28,7 @@ import { existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
 import { join, dirname, basename, resolve } from 'node:path';
 import { WERKZEUGE, findeWerkzeug } from './kette.mjs';
 import { gewinneBilder, schaetzePosen, rechneSplats } from './schritte.mjs';
+import { startblickAusModell } from './posen.mjs';
 
 // ---- Ab hier wird die Kette tatsächlich ausgeführt -------------------------
 
@@ -188,6 +189,8 @@ Voruntersuchung beendet - die Splats wurden bewusst nicht gerechnet.
     modell,
     schritte: wert('schritte', '30000'),
     shGrad,
+    radius: wert('radius', undefined) === undefined ? undefined : Number(wert('radius', '0')),
+    himmel: schalter('himmel') ? Number(wert('streng', '1')) : undefined,
   });
 
   // ---- 4. Verkleinern und ausrichten ---------------------------------------
@@ -206,6 +209,21 @@ Voruntersuchung beendet - die Splats wurden bewusst nicht gerechnet.
     `Rekonstruiert aus ${basename(eingabe)} mit COLMAP + Brush`,
   ];
   if (!schalter('kein-kippen')) verkleinernArgs.push('--kippen');
+
+  // Der Startblick aus den Kameraposen. Scheitert das, geht die Rekonstruktion
+  // trotzdem weiter — der Betrachter rät dann wie bisher.
+  const blick = startblickAusModell(modell, !schalter('kein-kippen'));
+  if (blick) {
+    verkleinernArgs.push('--blick', blick);
+    console.log(`  Startblick aus den Aufnahmestellen: ${blick}`);
+  }
+
+  // Die Aufräum-Schalter gehören durchgereicht — sonst wirkt der Umkreis nur
+  // beim Rechnen und nicht am Ergebnis.
+  for (const name of ['beschneiden', 'nadeln']) {
+    const v = wert(name, undefined);
+    if (v !== undefined) verkleinernArgs.push(`--${name}`, v);
+  }
   console.log(lauf('node', verkleinernArgs));
 
   // ---- 5. Ansehen ----------------------------------------------------------

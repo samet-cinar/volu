@@ -1,7 +1,7 @@
 import { initGpu } from './gpu/device';
 import { createRenderer, type Renderer } from './gpu/renderer';
 import { loadScene, readSceneFile, type Fortschritt } from './scene/loader';
-import { boundsOf, clampPitch, frameScene, type CameraState } from './camera/camera';
+import { boundsOf, clampPitch, startblickFuer, type CameraState } from './camera/camera';
 import { attachControls } from './camera/controls';
 import { createShell } from './ui/shell';
 import { attachDropZone } from './ui/dropZone';
@@ -30,7 +30,7 @@ async function start(): Promise<void> {
   });
 
   let renderer: Renderer | null = null;
-  let camera: CameraState = frameScene({
+  let camera: CameraState = startblickFuer({
     count: 0,
     positions: new Float32Array(0),
     scales: new Float32Array(0),
@@ -73,7 +73,7 @@ async function start(): Promise<void> {
   function show(scene: SplatScene, quelle: string, sichtbar = scene.count): void {
     renderer?.destroy();
     renderer = createRenderer(gpu, scene, sichtbar);
-    camera = ausAdresse(frameScene({ ...scene, count: sichtbar }));
+    camera = ausAdresse(startblickFuer({ ...scene, count: sichtbar }));
     home = camera;
     sceneRadius = boundsOf(scene.positions, sichtbar).radius;
     resize();
@@ -99,7 +99,7 @@ async function start(): Promise<void> {
     renderer.ergaenze(fortschritt.scene, fortschritt.von, fortschritt.bis);
     if (!eingriff.geschehen) {
       const ausschnitt = { ...fortschritt.scene, count: fortschritt.bereit };
-      home = ausAdresse(frameScene(ausschnitt));
+      home = ausAdresse(startblickFuer(ausschnitt));
       camera = { ...home, yaw: camera.yaw, pitch: camera.pitch };
       sceneRadius = boundsOf(fortschritt.scene.positions, fortschritt.bereit).radius;
     }

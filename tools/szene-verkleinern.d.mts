@@ -51,3 +51,6 @@ export function verkleinere(
   buffer: ArrayBuffer | Uint8Array,
   optionen?: VerkleinernOptionen,
 ): { datei: Buffer; bericht: VerkleinernBericht };
+
+/** Der Startblick als Kommentarzeile, oder eine leere Liste. */
+export function blickKommentar(roh: unknown): string[];

@@ -288,6 +288,19 @@ function waehleSplats(roh, { anzahl, props, datenAb }, zielAnzahl, beschnitten =
  * @param optionen { shGrad?, maxBytes?, kommentare?, kippen? }
  * @returns        { datei: Buffer, bericht: {...} }
  */
+/**
+ * Der Startblick als Kommentarzeile — oder gar nichts.
+ *
+ * Sechs endliche Zahlen oder nichts: eine Datei soll lieber schweigen als
+ * etwas Unwahres über sich behaupten.
+ */
+export function blickKommentar(roh) {
+  if (typeof roh !== 'string') return [];
+  const zahlen = roh.trim().split(/\s+/).map(Number);
+  if (zahlen.length !== 6 || !zahlen.every((z) => Number.isFinite(z))) return [];
+  return [`volu_blick ${zahlen.join(' ')}`];
+}
+
 export function verkleinere(buffer, optionen = {}) {
   const kopfDaten = liesKopf(buffer);
   const { anzahl, props, datenAb } = kopfDaten;
@@ -407,6 +420,14 @@ if (direktAufgerufen) {
       kommentare: [
         ...(wert('quelle', '') || '').split('|').filter(Boolean),
         ...(args.includes('--kippen') ? ['um 180 Grad um die x-Achse gekippt'] : []),
+        // Der Startblick reist im Dateikopf mit. Beschneiden verschiebt keinen
+        // Punkt und Kippen ist schon eingerechnet, also bleibt er gültig.
+        //
+        // Geprüft wird hier, nicht beim Lesen: ein `--blick null` aus einer
+        // Aufrufkette schrieb sonst wortwörtlich „volu_blick null" in den Kopf
+        // — der Betrachter verwirft das zwar, aber die Datei behauptet dann
+        // etwas, das nicht stimmt. Genau so ist es beim ersten Versuch passiert.
+        ...blickKommentar(wert('blick', undefined)),
       ],
     },
   );

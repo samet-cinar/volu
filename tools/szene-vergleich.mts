@@ -24,7 +24,7 @@ import { basename } from 'node:path';
 import { renderReference, type Bild } from '../src/render/reference';
 import { encodePng } from '../src/render/png';
 import { parseScene } from '../src/scene/parse';
-import { frameScene, type CameraState } from '../src/camera/camera';
+import { startblickFuer, type CameraState } from '../src/camera/camera';
 
 const args = process.argv.slice(2);
 const dateien = args.filter((a) => a.endsWith('.ply'));
@@ -73,7 +73,8 @@ function schaerfe(bild: Bild): { wert: number; anteil: number } {
 }
 
 const erste = lade(dateien[0]);
-const basis = frameScene(erste, BREITE / HOEHE);
+// Bringt die erste Datei einen Blickpunkt mit, gilt der - sonst der geratene.
+const basis = startblickFuer(erste, BREITE / HOEHE);
 const kamera: CameraState = {
   ...basis,
   yaw: wert('yaw', basis.yaw),

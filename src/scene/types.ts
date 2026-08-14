@@ -40,4 +40,13 @@ export interface SplatScene {
    * liest sie in einem Zug.
    */
   sh: Float32Array<ArrayBuffer>;
+
+  /**
+   * Wo die Kamera beim Aufnehmen stand — falls die Datei es mitliefert.
+   *
+   * Ein geratener Startblick liegt immer außerhalb der Szene und taugt für
+   * Innenräume nicht. Steht hier eine Stelle, ist dort tatsächlich gefilmt
+   * worden, und der Blick von dort ist nachweislich einer, der etwas zeigt.
+   */
+  blick?: { auge: [number, number, number]; ziel: [number, number, number] };
 }

@@ -32,7 +32,8 @@ export function lesePunkte(bytes) {
   const punkte = [];
   for (let i = 0; i < anzahl; i++) {
     const start = at;
-    at += 8; // Kennung
+    const id = Number(sicht.getBigUint64(at, true));
+    at += 8;
     const x = sicht.getFloat64(at, true);
     const y = sicht.getFloat64(at + 8, true);
     const z = sicht.getFloat64(at + 16, true);
@@ -41,7 +42,7 @@ export function lesePunkte(bytes) {
     at += 8; // Fehler
     const spur = Number(sicht.getBigUint64(at, true));
     at += 8 + spur * 8;
-    punkte.push({ x, y, z, von: start, bis: at });
+    punkte.push({ id, x, y, z, von: start, bis: at });
   }
   return punkte;
 }

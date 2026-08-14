@@ -119,6 +119,49 @@ export function frameScene(scene: SplatScene, aspect = 16 / 9): CameraState {
   };
 }
 
+/**
+ * Ein mitgelieferter Blickpunkt statt eines geratenen.
+ *
+ * `frameScene` stellt die Kamera immer **außerhalb** der Szene auf. Bei einem
+ * Objekt ist das richtig, bei einem Innenraum sieht man die Rückseite der
+ * Wände. Ob eine Szene hohl ist, ließ sich den Splats nicht ansehen (gemessen
+ * am 14.08.: der Leuchtturm, eine Außenaufnahme, wirkte innenraumartiger als
+ * ein Zimmer). Also wird nicht geraten: die Rekonstruktion legt eine **wirklich
+ * gefilmte** Stelle in den Dateikopf, und die gilt.
+ *
+ * Dies ist die Umkehrung von `eyeOf` — der Test hält beide Richtungen zusammen.
+ */
+export function blickAls(auge: Vec3, ziel: Vec3, sceneRadius: number): CameraState {
+  const dx = auge[0] - ziel[0];
+  const dy = auge[1] - ziel[1];
+  const dz = auge[2] - ziel[2];
+  const distance = Math.max(1e-3, Math.hypot(dx, dy, dz));
+  const base = defaultCamera();
+  return {
+    ...base,
+    target: ziel,
+    distance,
+    yaw: Math.atan2(dx, dz),
+    pitch: clampPitch(Math.asin(Math.max(-1, Math.min(1, dy / distance)))),
+    // Die nahe Ebene richtet sich nach dem Abstand, nicht nach der Szene: von
+    // innen ist die Wand hinter einem näher als jedes Maß der ganzen Szene.
+    near: Math.max(1e-4, Math.min(distance, sceneRadius) / 500),
+    far: (distance + sceneRadius) * 6,
+  };
+}
+
+/**
+ * Der Startblick einer Szene: der mitgelieferte, sonst der geratene.
+ *
+ * Die eine Stelle, an der beide Wege zusammenkommen — damit niemand irgendwo
+ * `frameScene` aufruft und den mitgelieferten Blick dabei übergeht.
+ */
+export function startblickFuer(scene: SplatScene, aspect = 16 / 9): CameraState {
+  if (!scene.blick) return frameScene(scene, aspect);
+  const { radius } = boundsOf(scene.positions, scene.count);
+  return blickAls(scene.blick.auge, scene.blick.ziel, radius);
+}
+
 /** Nur die Blickmatrix — die Splat-Rasterung und der Sortierer brauchen sie einzeln. */
 export function viewMatrix(s: CameraState): Mat4 {
   return lookAt(eyeOf(s), s.target, [0, 1, 0]);

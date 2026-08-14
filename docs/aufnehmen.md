@@ -103,25 +103,34 @@ Blickwinkel gleich —, also kann die Rechnung dort nichts lernen und füllt ihn
 mit großen, fast durchsichtigen Flecken. Beim Leuchtturm waren das die blauen
 Schlieren über dem Dschungel.
 
-```bash
---himmel            # maskiert den Himmel in allen Bildern, bevor Brush rechnet
---himmel --streng 1.4   # strenger, wenn zu wenig erkannt wird
-```
+**Dagegen hilft bisher nichts. Zwei Versuche, beide gemessen gescheitert:**
 
-Die Maske entsteht aus zwei Regeln: **blaustichig-hell oder hell-farblos**, und
-**vom oberen Bildrand aus zusammenhängend**. Die zweite Regel ist der Grund,
-warum ein blaues Auto mitten im Bild stehen bleibt. Der Befehl meldet, wie viel
-er maskiert hat, und warnt über 70 % und unter 1 % — eine Faustregel, die bei
-grauem Himmel über grauer Fassade und in Innenräumen versagt, und sie soll das
-sagen, bevor eine halbe Stunde Rechnung vergeht.
+| Versuch      | Gedanke                             | Gemessen                                                               |
+| ------------ | ----------------------------------- | ---------------------------------------------------------------------- |
+| `--radius 3` | Startpunkte am Horizont weglassen   | 338.778 Splats / 31,9 % Fläche gegen 449.379 / 51,1 % — **schlechter** |
+| `--himmel`   | den Himmel in den Bildern maskieren | Schärfe 3,0 gegen 1017,6 — **viel schlechter**                         |
 
-**Was nicht funktioniert hat:** die Startpunkte auf einen Umkreis zu begrenzen
-(`--radius`). Der Gedanke war naheliegend — was weit weg ist, soll gar nicht
-erst Splats verbrauchen. Gemessen wurde das Gegenteil: 338.778 Splats und 31,9 %
-gefüllte Fläche gegenüber 449.379 und 51,1 % ohne. **Splats wachsen dort, wo die
-Bilder es verlangen**, nicht dort, wo Startpunkte liegen; die Begrenzung nimmt
-der Rechnung nur den Anfang weg. Deshalb der Umweg über die Bilder. Der Schalter
-bleibt, aber `--himmel` ist der richtige Hebel.
+Beide scheitern aus **demselben Grund**, und der ist die eigentliche Erkenntnis:
+
+> Splats im Himmel entstehen nicht aus Startpunkten und verschwinden nicht durch
+> weniger Aufsicht. Sie entstehen, weil die Rechnung dort nichts Besseres mit
+> ihnen anzufangen weiß.
+
+Beim Maskieren wird es sogar schlimmer statt besser: wo maskiert ist, gibt es
+**keine Strafe mehr**. Splats, die dorthin fallen, bekommen keine Rückmeldung und
+bleiben als beliebige weiße und türkise Schlieren stehen — vorher hielt die
+Aufsicht sie wenigstens in Zaum. Aus dem Nahen betrachtet ist die Szene danach
+ein einziger Schleier.
+
+Der nächste Ansatz wäre, die Splats im maskierten Bereich **nach** dem Training
+zu löschen, statt sie während des Trainings unbeaufsichtigt zu lassen. Ungeprüft.
+
+Die Schalter bleiben, damit die Messung nachvollziehbar bleibt — **benutzen soll
+sie niemand.** Die Maske selbst ist übrigens in Ordnung: zwei Regeln,
+blaustichig-hell oder hell-farblos, und vom oberen Bildrand aus zusammenhängend,
+sodass ein blaues Auto mitten im Bild stehen bleibt. Beim Leuchtturm hat sie
+14,1 % im Mittel erwischt und die Grenze lag auf der Baumkrone. Am Ergebnis
+ändert das nichts.
 
 ## Werkzeuge
 

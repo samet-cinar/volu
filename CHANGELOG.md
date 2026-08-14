@@ -3,6 +3,30 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.19.0] — 2026-08-14
+
+### Gemessen — die Himmelsmaske macht es schlechter, nicht besser
+
+Die Vorhersage aus 0.18.0 war falsch. Derselbe Leuchtturm, dieselbe Kamera,
+einmal mit und einmal ohne Maske: **Schärfe 3,0 gegen 1017,6.** Aus der Nähe ist
+die maskierte Fassung ein einziger grüner Schleier.
+
+Der Grund ist mechanisch und im Nachhinein offensichtlich: wo maskiert ist, gibt
+es **keine Strafe mehr**. Splats, die dorthin fallen, bekommen keine Rückmeldung
+und bleiben als beliebige weiße und türkise Schlieren stehen. Vorher hielt die
+Aufsicht sie wenigstens in Zaum.
+
+Damit sind zwei Versuche an derselben Sache gescheitert — `--radius` über die
+Startpunkte, `--himmel` über die Bilder — und beide aus demselben Grund:
+
+> Splats im Himmel entstehen nicht aus Startpunkten und verschwinden nicht durch
+> weniger Aufsicht. Sie entstehen, weil die Rechnung dort nichts Besseres mit
+> ihnen anzufangen weiß.
+
+Beide Schalter bleiben, damit die Messung nachvollziehbar bleibt; `docs/aufnehmen.md`
+rät ausdrücklich von beiden ab. Der nächste Ansatz wäre, die Splats im
+maskierten Bereich **nach** dem Training zu löschen — ungeprüft.
+
 ## [0.18.0] — 2026-08-14
 
 ### Neu — den Himmel aus den Bildern nehmen

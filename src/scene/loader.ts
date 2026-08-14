@@ -1,10 +1,17 @@
 import type { SplatScene } from './types';
 import { MAX_FILE_BYTES } from './limits';
-import { leereSzene } from './ply';
+import { type Blick, leereSzene } from './ply';
 
 type Antwort =
   | { ok: true; kind: 'ganz'; scene: SplatScene }
-  | { ok: true; kind: 'kopf'; count: number; shDegree: number; shStride: number }
+  | {
+      ok: true;
+      kind: 'kopf';
+      count: number;
+      shDegree: number;
+      shStride: number;
+      blick: Blick | null;
+    }
   | { ok: true; kind: 'teil'; von: number; bis: number; teil: SplatScene }
   | { ok: true; kind: 'fertig'; gelesen: number }
   | { ok: true; kind: 'keinStrom' }
@@ -128,6 +135,7 @@ export async function loadScene(
           count: antwort.count,
           shDegree: antwort.shDegree,
           shStride: antwort.shStride,
+          blick: antwort.blick ?? null,
         } as Parameters<typeof leereSzene>[0]);
         return;
       }

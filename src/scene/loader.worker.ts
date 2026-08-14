@@ -62,6 +62,10 @@ function liefere(): void {
       count: leser.bauplan.count,
       shDegree: leser.bauplan.shDegree,
       shStride: leser.bauplan.shStride,
+      // Muss mit: auf diesem Weg entsteht die Szene aus dem Kopf allein, und
+      // ohne den Blick stünde die Kamera bei jeder gestreamten Datei wieder
+      // außerhalb — also gerade bei der veröffentlichten.
+      blick: leser.bauplan.blick,
     });
   }
 

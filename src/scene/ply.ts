@@ -24,6 +24,31 @@ interface Header {
   count: number;
   props: string[];
   dataOffset: number;
+  blick: Blick | null;
+}
+
+export interface Blick {
+  auge: [number, number, number];
+  ziel: [number, number, number];
+}
+
+/**
+ * Ein Startblick im Dateikopf: `comment volu_blick ax ay az zx zy zz`.
+ *
+ * Die Rekonstruktion schreibt dort eine Stelle hinein, an der wirklich gefilmt
+ * wurde — siehe `blickAls` in der Kamera. Ein Kommentar ist der richtige Ort
+ * dafür: jeder andere .ply-Leser überliest ihn, und die Datei bleibt gültig.
+ *
+ * Unsinn wird stillschweigend verworfen statt zu einem Fehler zu führen. Eine
+ * Szene, deren Kopf einen kaputten Blickpunkt trägt, ist immer noch ansehbar —
+ * dann eben mit dem geratenen Ausschnitt.
+ */
+function leseBlick(text: string): Blick | null {
+  const m = /^comment\s+volu_blick\s+(.+)$/m.exec(text);
+  if (!m) return null;
+  const w = m[1].trim().split(/\s+/).map(Number);
+  if (w.length !== 6 || !w.every((v) => Number.isFinite(v))) return null;
+  return { auge: [w[0], w[1], w[2]], ziel: [w[3], w[4], w[5]] };
 }
 
 function readHeader(buffer: ArrayBuffer): Header {
@@ -85,7 +110,7 @@ function readHeader(buffer: ArrayBuffer): Header {
     throw new PlyFormatError('Der Dateikopf nennt keine einzige Eigenschaft.');
   }
 
-  return { count, props, dataOffset: end + HEADER_END.length };
+  return { count, props, dataOffset: end + HEADER_END.length, blick: leseBlick(text) };
 }
 
 function requireIndex(props: string[], name: string): number {
@@ -120,6 +145,8 @@ export interface PlyBauplan {
   shStride: number;
   /** Bytes je Splat im Dateikörper. */
   readonly satzBytes: number;
+  /** Ein mitgelieferter Startblick, falls die Datei einen nennt. */
+  blick: Blick | null;
   spalten: {
     ix: number;
     iy: number;
@@ -142,7 +169,7 @@ export function plyBauplan(buffer: ArrayBuffer): PlyBauplan {
     );
   }
 
-  const { count, props, dataOffset } = readHeader(buffer);
+  const { count, props, dataOffset, blick } = readHeader(buffer);
   const stride = props.length;
 
   const ix = requireIndex(props, 'x');
@@ -192,6 +219,7 @@ export function plyBauplan(buffer: ArrayBuffer): PlyBauplan {
     shDegree,
     shStride,
     satzBytes: stride * 4,
+    blick,
     spalten: { ix, iy, iz, ic, io, is, ir, restIndices, filePerChannel, perChannel },
   };
 }
@@ -208,6 +236,7 @@ export function leereSzene(bauplan: PlyBauplan): SplatScene {
     colors: new Float32Array(count * 3),
     shDegree: bauplan.shDegree,
     sh: new Float32Array(count * shStride),
+    ...(bauplan.blick ? { blick: bauplan.blick } : {}),
   };
 }
 
