@@ -1,4 +1,12 @@
 import { ALLE_TASTEN } from './bewegung';
+import { ALLE_FLUGTASTEN } from './fliegen';
+
+/**
+ * Alle Tasten, die irgendein Betriebsmodus braucht — mitsamt `f` zum
+ * Umschalten. Beide Mengen zusammen, weil die Eingabeseite nicht wissen soll,
+ * welcher Modus gerade läuft; das entscheidet `controls.ts`.
+ */
+const BEOBACHTETE_TASTEN: ReadonlySet<string> = new Set([...ALLE_TASTEN, ...ALLE_FLUGTASTEN, 'f']);
 
 /**
  * Was der Besucher gerade tut — abgelesen aus Browser-Ereignissen.
@@ -26,6 +34,13 @@ export interface EingabeAnschluss {
   onGeste: (geste: Geste) => void;
   /** Wird beim Aufsetzen eines Zeigers gerufen — der Nachlauf endet dann. */
   onGriff: () => void;
+  /**
+   * Wird **einmal** beim Drücken einer Taste gerufen, nicht laufend.
+   *
+   * Nötig für Schalter wie „Modus wechseln": die gehaltenen Tasten werden je
+   * Bild ausgewertet, und ein Wechsel bei jedem Bild wäre unbrauchbar.
+   */
+  onTaste?: (taste: string) => void;
 }
 
 export interface Eingabe {
@@ -111,10 +126,12 @@ export function createEingabe(canvas: HTMLCanvasElement, anschluss: EingabeAnsch
     const ziel = e.target as HTMLElement | null;
     if (ziel && (ziel.tagName === 'INPUT' || ziel.isContentEditable)) return;
     const taste = e.key.toLowerCase();
-    if (!ALLE_TASTEN.has(taste)) return;
+    if (!BEOBACHTETE_TASTEN.has(taste)) return;
     e.preventDefault();
+    const schonGehalten = gehalten.has(taste);
     gehalten.add(taste);
     wecken();
+    if (!schonGehalten) anschluss.onTaste?.(taste);
   };
 
   const keyUp = (e: KeyboardEvent): void => {

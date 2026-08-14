@@ -94,7 +94,15 @@ export function projiziere(p, r, t, kamera) {
  * Szene und behält den Himmel; beim ersten Durchlauf fielen so 98 % der Splats.
  * `findeHimmelSplats` dreht deshalb um.
  */
-export function himmelSplats({ punkte, anzahl, posen, kamera, hole, anteil = 0.5 }) {
+export function himmelSplats({
+  punkte,
+  anzahl,
+  posen,
+  kamera,
+  hole,
+  anteil = 0.5,
+  mindestens = 2,
+}) {
   const himmel = new Int32Array(anzahl);
   // **Zwei Zähler, mit Absicht.** `gesehen` beantwortet „gibt es überhaupt ein
   // Bild, auf dem dieser Splat vorkommt"; `bewertet` nur „auf wie vielen davon
@@ -124,7 +132,7 @@ export function himmelSplats({ punkte, anzahl, posen, kamera, hole, anteil = 0.5
   const imHimmel = new Set();
   const ohneBeleg = new Set();
   for (let i = 0; i < anzahl; i++) {
-    if (gesehen[i] === 0) ohneBeleg.add(i);
+    if (gesehen[i] < mindestens) ohneBeleg.add(i);
     else if (bewertet[i] > 0 && himmel[i] / bewertet[i] >= anteil) imHimmel.add(i);
   }
   return { imHimmel, ohneBeleg, gesehen, naechste };
@@ -197,9 +205,13 @@ export function alsHimmelEins(maske) {
  *
  * Zurück kommen **zwei** Mengen, weil zwei verschiedene Dinge gemeint sind:
  * `imHimmel` ist belegt und gehört trotzdem nicht zur Szene, `ohneBeleg` ist
- * durch **kein einziges** Bild gestützt. Am Leuchtturm sind das 0,11 % der
- * Splats — und 19,3 % ihrer Fläche. Was keine Kamera je gesehen hat, kann die
- * Rechnung auch nicht gelernt haben; es ist geraten und darf weg.
+ * durch **zu wenige** Bilder gestützt. Am Leuchtturm sind das 0,11 % der
+ * Splats ohne jede Ansicht — und 19,3 % ihrer Fläche.
+ *
+ * `mindestens` verlangt zwei Ansichten statt einer. **Aus einem einzigen Bild
+ * ist keine Tiefe bestimmbar** — ein Splat, den nur eine Kamera je gesehen hat,
+ * kann überall auf dem Sehstrahl liegen. Genau daraus entstehen die
+ * ausgefransten Ränder, wo die Drohne nur einmal vorbeikam.
  */
 export function findeHimmelSplats({
   punkte,
@@ -210,6 +222,7 @@ export function findeHimmelSplats({
   jede = 5,
   anteil = 0.5,
   nebel = 0.05,
+  mindestens = 2,
 }) {
   const kamera = leseKamera(readFileSync(join(modell, 'cameras.bin')));
   const alle = lesePosen(join(modell, 'images.bin'));
@@ -240,6 +253,7 @@ export function findeHimmelSplats({
     kamera,
     hole,
     anteil,
+    mindestens,
   });
   return {
     imHimmel,

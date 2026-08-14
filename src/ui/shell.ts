@@ -44,6 +44,8 @@ export function formatStats(stats: RenderStats): [string, string][] {
 
 export interface Shell {
   set(state: ShellState): void;
+  setModus(modus: 'umkreisen' | 'fliegen'): void;
+  onModusWechsel(handler: () => void): void;
   setStats(stats: RenderStats): void;
   setDropActive(active: boolean): void;
   onResetView(handler: () => void): void;
@@ -151,10 +153,12 @@ export function createShell(root: HTMLElement): Shell {
   const openButton = el('button', { type: 'button' }, 'Datei öffnen');
   const resetButton = el('button', { type: 'button' }, 'Ansicht zurück');
   const statsButton = el('button', { type: 'button', 'aria-pressed': 'true' }, 'Messwerte');
+  const modusButton = el('button', { type: 'button' }, 'Fliegen');
   const aboutButton = el('button', { type: 'button', 'aria-pressed': 'false' }, 'Wie das geht');
 
+  const modusHinweis = el('p', { class: 'modus panel' });
   const tools = el('div', { class: 'hud', id: 'tools' });
-  tools.append(openButton, resetButton, statsButton, aboutButton, fileInput);
+  tools.append(openButton, resetButton, modusButton, statsButton, aboutButton, fileInput);
 
   const title = el('h2');
   const text = el('p');
@@ -171,7 +175,7 @@ export function createShell(root: HTMLElement): Shell {
 
   const readout = el('dl', { class: 'readout panel' });
   const stats = el('div', { class: 'hud', id: 'stats' });
-  stats.append(readout);
+  stats.append(readout, modusHinweis);
 
   const about = el('aside', { class: 'panel', id: 'about', hidden: '' });
   about.innerHTML = ABOUT_HTML;
@@ -234,6 +238,28 @@ export function createShell(root: HTMLElement): Shell {
 
     setDropActive(active: boolean): void {
       drop.hidden = !active;
+    },
+
+    /**
+     * Zeigt an, wie man sich gerade bewegt — und wie es anders ginge.
+     *
+     * Ohne diese Zeile probiert niemand die Tasten aus. Der Hinweis steht bei
+     * den Messwerten und nicht als Überblendung im Bild: er soll erreichbar
+     * sein, nicht im Weg stehen.
+     */
+    setModus(modus: 'umkreisen' | 'fliegen'): void {
+      const fliegt = modus === 'fliegen';
+      modusButton.textContent = fliegt ? 'Umkreisen' : 'Fliegen';
+      modusButton.title = fliegt
+        ? 'Zurück zum Umkreisen eines Punktes (Taste F)'
+        : 'Frei durch die Szene fliegen (Taste F)';
+      modusHinweis.textContent = fliegt
+        ? 'Fliegen · W A S D bewegen · Leertaste hoch, Q runter · Umschalt schneller · ziehen zum Umsehen · F wechselt'
+        : 'Umkreisen · ziehen zum Drehen · Rad zoomt · rechte Taste schiebt · F wechselt zum Fliegen';
+    },
+
+    onModusWechsel(handler: () => void): void {
+      modusButton.addEventListener('click', handler);
     },
 
     onResetView(handler: () => void): void {

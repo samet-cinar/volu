@@ -3,6 +3,57 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.22.0] — 2026-08-14
+
+### Neu — Fliegen statt Umkreisen
+
+Die Kamera hat einen festen Punkt umkreist. Für einen Kaktus auf einem Tisch ist
+das richtig; für eine Insel, einen Raum oder eine Straße ist es falsch — dort
+will man **hindurch**, nicht **herum**. W A S D haben bis jetzt nur gedreht, nie
+bewegt. Samets Urteil dazu war „die Bewegung ist scheisse", und es stimmte.
+
+- **W A S D** bewegen, **Leertaste** hoch, **Q** runter, **Umschalt** schneller
+- **Ziehen** sieht sich um, ohne die Stelle zu verlassen
+- **F** wechselt zwischen Fliegen und Umkreisen
+
+Der Zustand der Kamera bleibt derselbe (Ziel, Abstand, Gierung, Neigung); nur
+die Bedeutung ändert sich. Umkreisen dreht das **Auge um das Ziel**, Fliegen
+dreht das **Ziel um das Auge**. Dadurch bleibt der Rest unverändert — dieselbe
+Blickmatrix, derselbe Sortierer.
+
+Eine Szene mit gefilmtem Standort im Dateikopf startet **von selbst** im
+Flugbetrieb: sie ist ein Ort. Eine ohne startet im Umkreisen: sie ist ein Ding.
+
+Das Tempo hängt an der Szenengröße, nicht an einer festen Zahl — eine
+Rekonstruktion kennt keine Meter. Schräg fliegen ist nicht schneller als
+geradeaus, und „hoch" steht auf der Welt-Hochachse, damit man beim Blick nach
+unten steigt statt rückwärts zu fliegen. 16 Tests.
+
+### Neu — die weißen Striche
+
+Im Browser waren nach allen bisherigen Regeln noch helle Striche zu sehen.
+`--nadeln 8` traf davon **null** Splats: sie haben ein Achsverhältnis von nur
+4,3. Gemessen sind es papierdünne, fast durchsichtige Bänder —
+
+|                   | die 2000 längsten | alle  |
+| ----------------- | ----------------- | ----- |
+| längste Halbachse | 1,081             | 0,051 |
+| längste/mittlere  | 4,3               | 3,4   |
+| Deckkraft         | 0,094             | –     |
+
+**Die Form trennt sie nicht, die Länge schon.** `--striche <faktor>` (Standard 10) wirft weg, was länger als das Zehnfache des **Medians der Szene selbst**
+ist. Gegen den Median, weil eine Rekonstruktion keine Meter kennt.
+
+Schärfe 936,8 → 1116,4 bei 98,2 % gefüllter Fläche. Bei Faktor 6 fällt die
+Fläche auf 95,2 % — dort beginnt es, echte Oberfläche zu fressen.
+
+### Geändert — zwei Ansichten statt einer
+
+`ohneBeleg` verlangt jetzt **zwei** Ansichten. Aus einem einzigen Bild ist keine
+Tiefe bestimmbar; ein Splat, den nur eine Kamera gesehen hat, kann überall auf
+dem Sehstrahl liegen. Daraus entstehen die ausgefransten Ränder, wo die Drohne
+nur einmal vorbeikam. Kostet 0,18 % der Splats.
+
 ## [0.21.0] — 2026-08-14
 
 ### Neu — nur behalten, was die Bilder hergeben: Schärfe 191,5 → 1026,1

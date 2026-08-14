@@ -35,6 +35,10 @@ export interface VerkleinernOptionen {
   beschneiden?: number;
   /** Nadeln entfernen: längster Halbmesser über diesem Vielfachen des mittleren. */
   nadeln?: number;
+  /** Striche entfernen: länger als dieses Vielfache des Szenen-Medians. */
+  striche?: number;
+  /** Splats, die der Aufrufer aus eigener Kenntnis wegnehmen will. */
+  entferne?: Set<number> | Iterable<number>;
 }
 
 export interface VerkleinernBericht {

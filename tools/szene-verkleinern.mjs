@@ -28,6 +28,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { findeHimmelSplats } from './himmel-splats.mjs';
+import { innerhalb, nadeln, striche } from './aussortieren.mjs';
 
 const HEADER_END = 'end_header\n';
 
@@ -190,77 +191,6 @@ function waehleEigenschaften(props, gradZiel) {
   return { behalten, namenNeu, gradDatei: gradAusAnzahl(restIndizes.length) };
 }
 
-/**
- * Wirft weg, was weiter als das `perzentil` vom Mittelpunkt entfernt liegt.
- *
- * **Wozu:** eine Rekonstruktion im Freien erzeugt am Horizont und im Himmel
- * Splats, die nichts zeigen, aber alles verderben — sie blähen den
- * umschließenden Quader auf, und der Blickausschnitt richtet sich danach. Beim
- * Leuchtturm lag der halbe Abstand bei 6,7 Einheiten und der größte bei 182:
- * ein Prozent der Splats hat das Bild unbrauchbar gemacht.
- *
- * Der Mittelpunkt ist der **Median**, nicht der Mittelwert — sonst zögen die
- * Ausreißer genau die Mitte weg, gegen die man sie messen will.
- */
-function innerhalb(roh, { anzahl, props, datenAb }, perzentil) {
-  const stride = props.length;
-  const [ix, iy, iz] = ['x', 'y', 'z'].map((n) => props.indexOf(n));
-  const lies = (i, slot) => roh.getFloat32(datenAb + (i * stride + slot) * 4, true);
-
-  const median = (werte) => {
-    const s = Float64Array.from(werte).sort();
-    return s[Math.floor(s.length / 2)];
-  };
-  const mitte = [ix, iy, iz].map((slot) =>
-    median(Array.from({ length: anzahl }, (_, i) => lies(i, slot))),
-  );
-
-  const abstand = new Float64Array(anzahl);
-  for (let i = 0; i < anzahl; i++) {
-    abstand[i] = Math.hypot(lies(i, ix) - mitte[0], lies(i, iy) - mitte[1], lies(i, iz) - mitte[2]);
-  }
-  // Der Index muss den **letzten** Splat treffen, der noch drinbleibt. Nimmt
-  // man `floor(anzahl * perzentil / 100)`, ist das bereits der erste Ausreißer,
-  // und der rutscht dann mit durch.
-  const sortiert = Float64Array.from(abstand).sort();
-  const index = Math.max(0, Math.ceil((anzahl * perzentil) / 100) - 1);
-  const grenze = sortiert[Math.min(anzahl - 1, index)];
-
-  const behalten = [];
-  for (let i = 0; i < anzahl; i++) if (abstand[i] <= grenze) behalten.push(i);
-  return { behalten, grenze, mitte };
-}
-
-/**
- * Findet die **Nadeln**: Splats, deren längster Halbmesser den mittleren um mehr
- * als `verhaeltnis` übertrifft.
- *
- * Zu unterscheiden von einer **Scheibe** — die ist flach (ein Halbmesser winzig,
- * die anderen beiden ähnlich) und genau richtig für eine Oberfläche. Eine Nadel
- * hat dagegen **einen** langen und zwei kurze Halbmesser und zeigt nichts an;
- * sie entsteht dort, wo die Tiefe schlecht bestimmt ist, und schießt als heller
- * Strich quer durchs Bild. Beim Leuchtturm waren es die weißen Striche über dem
- * Dschungel.
- *
- * Gemessen wird also `groesster / mittlerer` — nicht `groesster / kleinster`,
- * denn das trifft die Scheiben mit.
- */
-function nadeln(roh, { anzahl, props, datenAb }, verhaeltnis) {
-  const stride = props.length;
-  const is = ['scale_0', 'scale_1', 'scale_2'].map((n) => props.indexOf(n));
-  if (is.some((i) => i < 0)) return new Set();
-
-  const raus = new Set();
-  for (let i = 0; i < anzahl; i++) {
-    const basis = datenAb + i * stride * 4;
-    const s = is
-      .map((slot) => Math.exp(roh.getFloat32(basis + slot * 4, true)))
-      .sort((a, b) => a - b);
-    if (s[2] > s[1] * verhaeltnis) raus.add(i);
-  }
-  return raus;
-}
-
 /** Die `zielAnzahl` wirkungsvollsten Splats, wieder in Dateireihenfolge. */
 function waehleSplats(roh, { anzahl, props, datenAb }, zielAnzahl, beschnitten = null) {
   const io = props.indexOf('opacity');
@@ -324,6 +254,7 @@ export function verkleinere(buffer, optionen = {}) {
   // Nadeln fliegen zusätzlich raus, unabhängig davon, wo sie liegen — und was
   // der Aufrufer sonst noch als überflüssig erkannt hat (siehe `entferne`).
   const spitzen = new Set(optionen.nadeln ? nadeln(roh, kopfDaten, optionen.nadeln) : []);
+  for (const i of striche(roh, kopfDaten, optionen.striche)) spitzen.add(i);
   for (const i of optionen.entferne ?? []) spitzen.add(i);
   const uebrig =
     (beschnitten ? beschnitten.behalten : null)?.filter((i) => !spitzen.has(i)) ??
@@ -450,6 +381,7 @@ if (direktAufgerufen) {
       maxBytes: mib * 1024 * 1024,
       kippen: args.includes('--kippen'),
       beschneiden: Number(wert('beschneiden', '100')),
+      striche: Number(wert('striche', '10')),
       nadeln: wert('nadeln', undefined) === undefined ? undefined : Number(wert('nadeln', '0')),
       kommentare: [
         ...(wert('quelle', '') || '').split('|').filter(Boolean),

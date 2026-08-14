@@ -1,5 +1,6 @@
 import type { CameraState } from './camera';
 import { createEingabe, type Geste } from './eingabe';
+import { fliegeMitTasten, schaueUm } from './fliegen';
 import {
   applyDrag,
   applyIdle,
@@ -20,9 +21,15 @@ import {
  * gelandet.
  */
 
+export type Modus = 'umkreisen' | 'fliegen';
+
 export interface Controls {
   /** Einmal je Bild aufrufen. Lässt den Schwung auslaufen und dreht im Leerlauf weiter. */
   step(dtSeconds: number): void;
+  /** Welcher Betriebsmodus gerade läuft. */
+  modus(): Modus;
+  /** Umschalten; ohne Angabe wird gewechselt. */
+  setzeModus(neu?: Modus): void;
   /** Setzt die Leerlaufzeit zurück, etwa nach einem Klick auf einen Knopf. */
   poke(): void;
   detach(): void;
@@ -36,6 +43,14 @@ export interface ControlOptions {
    * gesetzt, wenn im Betriebssystem weniger Bewegung gewünscht ist.
    */
   idleOrbit?: () => boolean;
+  /**
+   * Womit begonnen wird. Eine Szene, die einen gefilmten Standort mitbringt,
+   * ist ein **Ort** — dort will man hindurch. Eine ohne ist ein **Ding** —
+   * dort will man herum.
+   */
+  startModus?: Modus;
+  /** Wird gerufen, wenn der Besucher den Modus wechselt. */
+  onModus?: (modus: Modus) => void;
 }
 
 export function attachControls(
@@ -46,13 +61,21 @@ export function attachControls(
 ): Controls {
   const radius = (): number => options.sceneRadius?.() ?? 1;
   let momentum: Momentum = { yaw: 0, pitch: 0 };
+  let modus: Modus = options.startModus ?? 'umkreisen';
 
   function fuehreAus(geste: Geste): void {
     const state = getState();
     const hoehe = canvas.clientHeight;
 
     if (geste.art === 'drehen') {
+      // Beim Fliegen dreht sich der Blick um das Auge, beim Umkreisen das Auge
+      // um das Ziel. Derselbe Zug der Maus, zwei verschiedene Bedeutungen.
       const ergebnis = applyDrag(state, geste.dx, geste.dy, hoehe);
+      if (modus === 'fliegen') {
+        setState(schaueUm(state, ergebnis.momentum.yaw, ergebnis.momentum.pitch));
+        momentum = { yaw: 0, pitch: 0 };
+        return;
+      }
       setState(ergebnis.state);
       momentum = ergebnis.momentum;
       return;
@@ -69,9 +92,12 @@ export function attachControls(
     onGriff: () => {
       momentum = { yaw: 0, pitch: 0 };
     },
+    onTaste: (taste) => {
+      if (taste === 'f') steuerung.setzeModus();
+    },
   });
 
-  return {
+  const steuerung: Controls = {
     /**
      * Genau eine Sache je Bild, in dieser Rangfolge: gehaltene Tasten schlagen
      * alles, ein aufliegender Zeiger führt selbst, sonst läuft der Schwung aus,
@@ -81,7 +107,11 @@ export function attachControls(
       const state = getState();
 
       if (eingabe.gehalten.size > 0) {
-        setState(applyKeys(state, eingabe.gehalten, dtSeconds, radius()));
+        setState(
+          modus === 'fliegen'
+            ? fliegeMitTasten(state, eingabe.gehalten, dtSeconds, radius())
+            : applyKeys(state, eingabe.gehalten, dtSeconds, radius()),
+        );
         return;
       }
       if (eingabe.zeiger > 0) return;
@@ -94,8 +124,18 @@ export function attachControls(
       }
 
       eingabe.tick(dtSeconds);
+      // Im Flugbetrieb kein Eigenleben: eine Kamera, die von selbst wegdriftet,
+      // während man dasteht, fühlt sich kaputt an.
+      if (modus === 'fliegen') return;
       if (options.idleOrbit && !options.idleOrbit()) return;
       setState(applyIdle(state, eingabe.ruhe, dtSeconds));
+    },
+
+    modus: () => modus,
+    setzeModus(neu?: Modus): void {
+      modus = neu ?? (modus === 'fliegen' ? 'umkreisen' : 'fliegen');
+      momentum = { yaw: 0, pitch: 0 };
+      options.onModus?.(modus);
     },
 
     poke(): void {
@@ -105,4 +145,5 @@ export function attachControls(
       eingabe.loese();
     },
   };
+  return steuerung;
 }

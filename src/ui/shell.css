@@ -408,3 +408,18 @@ button[aria-pressed='true'] {
     transition: none !important;
   }
 }
+
+/*
+ * Die Zeile, die sagt, wie man sich bewegt. Sie steht bei den Messwerten und
+ * nicht im Bild: erreichbar, aber nicht im Weg. Ohne sie probiert niemand die
+ * Tasten aus — und dann fuehlt sich die Steuerung falsch an, obwohl sie es
+ * nicht ist.
+ */
+.modus {
+  margin: 0.5rem 0 0;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  max-width: 22rem;
+  opacity: 0.85;
+}

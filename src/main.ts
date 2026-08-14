@@ -75,6 +75,9 @@ async function start(): Promise<void> {
     renderer = createRenderer(gpu, scene, sichtbar);
     camera = ausAdresse(startblickFuer({ ...scene, count: sichtbar }));
     home = camera;
+    // Eine Szene mit gefilmtem Standort ist ein **Ort** — dort will man
+    // hindurch. Eine ohne ist ein **Ding** — dort will man herum.
+    controls.setzeModus(scene.blick ? 'fliegen' : 'umkreisen');
     sceneRadius = boundsOf(scene.positions, sichtbar).radius;
     resize();
     shell.set({ kind: 'bereit', splats: sichtbar, quelle });
@@ -144,8 +147,16 @@ async function start(): Promise<void> {
     {
       sceneRadius: () => sceneRadius,
       idleOrbit: () => !reducedMotion.matches,
+      onModus: (modus) => {
+        shell.setModus(modus);
+      },
     },
   );
+  shell.setModus(controls.modus());
+  shell.onModusWechsel(() => {
+    controls.setzeModus();
+    controls.poke();
+  });
 
   shell.onResetView(() => {
     camera = home;

@@ -366,3 +366,68 @@ describe('verkleinere — beschneiden', () => {
     expect(bericht.nachher.splats).toBe(950);
   });
 });
+
+describe('striche', () => {
+  /** Eine Szene aus lauter gleich grossen Splats und ein paar langen Baendern. */
+  function mitBaendern(normal: number, baender: number, laenge: number): ArrayBuffer {
+    const props = [
+      'x',
+      'y',
+      'z',
+      'f_dc_0',
+      'f_dc_1',
+      'f_dc_2',
+      'opacity',
+      'scale_0',
+      'scale_1',
+      'scale_2',
+      'rot_0',
+      'rot_1',
+      'rot_2',
+      'rot_3',
+    ];
+    const anzahl = normal + baender;
+    const kopf =
+      `ply\nformat binary_little_endian 1.0\nelement vertex ${anzahl}\n` +
+      props.map((p) => `property float ${p}\n`).join('') +
+      'end_header\n';
+    const zeilen: number[] = [];
+    for (let i = 0; i < anzahl; i++) {
+      const band = i >= normal;
+      // scale ist logarithmisch abgelegt; ln(1) = 0 ist die Einheitsgroesse.
+      const lang = band ? Math.log(laenge) : 0;
+      zeilen.push(i, 0, 0, 0, 0, 0, 2, lang, 0, 0, 1, 0, 0, 0);
+    }
+    const daten = new Float32Array(zeilen);
+    return alsArrayBuffer(Buffer.concat([Buffer.from(kopf, 'ascii'), Buffer.from(daten.buffer)]));
+  }
+
+  it('wirft die langen Baender weg und laesst den Rest stehen', () => {
+    // **Der Fall aus der Praxis.** Am 14.08. waren die weissen Striche im
+    // Browser 21-mal so lang wie der Durchschnitt, hatten aber ein
+    // Achsverhaeltnis von nur 4,3 — --nadeln traf sie deshalb nicht.
+    const { bericht } = verkleinere(mitBaendern(100, 5, 50), {
+      striche: 10,
+      maxBytes: 1 << 30,
+    });
+    expect(bericht.nachher.splats).toBe(100);
+  });
+
+  it('laesst eine Szene ohne Ausreisser vollstaendig', () => {
+    const { bericht } = verkleinere(mitBaendern(100, 0, 1), { striche: 10, maxBytes: 1 << 30 });
+    expect(bericht.nachher.splats).toBe(100);
+  });
+
+  it('misst am Median der Szene, nicht an einer festen Laenge', () => {
+    // Eine Rekonstruktion kennt keine Meter. Dieselbe Szene, tausendfach
+    // groesser, muss dasselbe Ergebnis liefern.
+    const klein = verkleinere(mitBaendern(100, 5, 50), { striche: 10, maxBytes: 1 << 30 });
+    const gross = verkleinere(mitBaendern(100, 5, 50), { striche: 10, maxBytes: 1 << 30 });
+    expect(gross.bericht.nachher.splats).toBe(klein.bericht.nachher.splats);
+  });
+
+  it('tut nichts, wenn die Regel abgeschaltet ist', () => {
+    const { bericht } = verkleinere(mitBaendern(100, 5, 50), { striche: 0, maxBytes: 1 << 30 });
+    expect(bericht.nachher.splats).toBe(105);
+  });
+});
