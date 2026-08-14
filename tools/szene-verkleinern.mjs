@@ -27,6 +27,7 @@
  *   node tools/szene-verkleinern.mjs <eingabe.ply> [--aus <ziel.ply>] [--sh 1] [--mib 24]
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { findeHimmelSplats } from './himmel-splats.mjs';
 
 const HEADER_END = 'end_header\n';
 
@@ -320,8 +321,10 @@ export function verkleinere(buffer, optionen = {}) {
       ? innerhalb(roh, kopfDaten, optionen.beschneiden)
       : null;
 
-  // Nadeln fliegen zusätzlich raus, unabhängig davon, wo sie liegen.
-  const spitzen = optionen.nadeln ? nadeln(roh, kopfDaten, optionen.nadeln) : new Set();
+  // Nadeln fliegen zusätzlich raus, unabhängig davon, wo sie liegen — und was
+  // der Aufrufer sonst noch als überflüssig erkannt hat (siehe `entferne`).
+  const spitzen = new Set(optionen.nadeln ? nadeln(roh, kopfDaten, optionen.nadeln) : []);
+  for (const i of optionen.entferne ?? []) spitzen.add(i);
   const uebrig =
     (beschnitten ? beschnitten.behalten : null)?.filter((i) => !spitzen.has(i)) ??
     (spitzen.size > 0
@@ -409,9 +412,35 @@ if (direktAufgerufen) {
   const sh = wert('sh', undefined);
 
   const roh = readFileSync(eingabe);
+
+  // `--himmel-weg <modellordner> --bilder <ordner>` wirft die Splats weg, die
+  // aus der Mehrheit der Aufnahmestellen im Himmel liegen. Am Leuchtturm sind
+  // das 0,9 % der Splats, aber 15 % ihrer Fläche — der Nebel über der Szene.
+  let entferne;
+  if (wert('himmel-weg', undefined)) {
+    const kopf = liesKopf(roh.buffer.slice(roh.byteOffset, roh.byteOffset + roh.byteLength));
+    const sicht = new DataView(roh.buffer, roh.byteOffset, roh.byteLength);
+    const stride = kopf.props.length;
+    const [ix, iy, iz] = ['x', 'y', 'z'].map((n) => kopf.props.indexOf(n));
+    const lies = (i, slot) => sicht.getFloat32(kopf.datenAb + (i * stride + slot) * 4, true);
+    const { weg, ansichten } = findeHimmelSplats({
+      punkte: (i) => [lies(i, ix), lies(i, iy), lies(i, iz)],
+      anzahl: kopf.anzahl,
+      modell: wert('himmel-weg', ''),
+      bilderOrdner: wert('bilder', ''),
+      jede: Number(wert('jede', '5')),
+      anteil: Number(wert('himmel-anteil', '0.5')),
+    });
+    entferne = weg;
+    console.log(
+      `  Himmel: ${weg.size.toLocaleString('de-DE')} Splats aus ${ansichten} Ansichten entfernt`,
+    );
+  }
+
   const { datei, bericht } = verkleinere(
     roh.buffer.slice(roh.byteOffset, roh.byteOffset + roh.byteLength),
     {
+      entferne,
       shGrad: sh === undefined ? undefined : Number(sh),
       maxBytes: mib * 1024 * 1024,
       kippen: args.includes('--kippen'),

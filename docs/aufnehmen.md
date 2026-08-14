@@ -98,44 +98,42 @@ zeigen: beim Leuchtturm lag der halbe Abstand bei 6,7 Einheiten, der größte be
 --nadeln 8          # wirft Splats weg, deren längste Achse 8× die kürzeste ist
 ```
 
-**Der Himmel frisst keine Splats.** Das war eine Annahme, drei Versuche lang,
-und sie ist am 14.08. widerlegt worden. Gezählt wurde direkt: jeder der 449.379
-Splats des Leuchtturms in 40 Kameras projiziert und gefragt, ob er dort im
-maskierten Himmel landet.
+**Der Himmel legt einen Nebel über die Szene.** Er hat keine Tiefe, also kann
+die Rechnung dort nichts lernen und setzt wenige, dafür riesige Splats hin. Am
+Leuchtturm gemessen:
 
-| Splats, die im Himmel liegen …    | Anteil     |
-| --------------------------------- | ---------- |
-| in wenigstens 1 % ihrer Ansichten | **1,05 %** |
-| in mehr als der Hälfte            | **0,71 %** |
-| in praktisch allen                | **0,65 %** |
+|                                             |            |
+| ------------------------------------------- | ---------- |
+| Anteil der Splats, die im Himmel liegen     | 0,87 %     |
+| ihr Anteil an der Gesamtfläche aller Splats | **14,8 %** |
 
-**Ein Prozent.** Die blauen Schlieren über dem Dschungel fallen ins Auge, aber
-sie sind ein Rundungsfehler im Splat-Haushalt. Wer sie bekämpft, gewinnt nichts —
-und genau das zeigten die drei Versuche, jeder auf seine Art:
+**Zählen führt hier in die Irre, messen nicht.** Ein Prozent klingt nach
+Rundungsfehler; diese Splats sind aber rund zwanzigmal so groß wie der
+Durchschnitt, und aus dem Aufnahmestandort liegen sie als Schleier über allem.
+Genau dieser Irrtum ist am 14.08. einmal passiert.
 
-| Versuch                | Eingriff                              | Gemessen                                                               |
-| ---------------------- | ------------------------------------- | ---------------------------------------------------------------------- |
-| `--radius 3`           | vor dem Training, an den Startpunkten | 338.778 Splats / 31,9 % Fläche gegen 449.379 / 51,1 % — **schlechter** |
-| `--himmel`             | während des Trainings, an den Bildern | Schärfe 3,0 gegen 1017,6 — **viel schlechter**                         |
-| Splats nachher löschen | nach dem Training, an den Splats      | trifft 0,7 % — **wirkungslos**                                         |
+**Es kommt darauf an, wann man eingreift.** Drei Versuche, drei Zeitpunkte:
 
-Der zweite ist der lehrreiche: **Maskieren macht es schlimmer.** Wo maskiert ist,
-gibt es keine Strafe mehr; Splats, die dorthin fallen, bekommen keine Rückmeldung
-und bleiben als beliebige weiße und türkise Schlieren stehen. Vorher hielt die
-Aufsicht sie wenigstens in Zaum.
+| Versuch                 | Eingriff                              | Gemessen                                                               |
+| ----------------------- | ------------------------------------- | ---------------------------------------------------------------------- |
+| `--radius 3`            | vor dem Training, an den Startpunkten | 338.778 Splats / 31,9 % Fläche gegen 449.379 / 51,1 % — **schlechter** |
+| `--himmel`              | während des Trainings, an den Bildern | Schärfe 3,0 gegen 1017,6 — **viel schlechter**                         |
+| **Standard, seit 0.20** | **nach dem Training, an den Splats**  | **Schärfe 191,5 → 437,9 — mehr als verdoppelt**                        |
 
-Der dritte konnte gar nicht wirken, weil es nichts zu holen gab. Damit ist die
-Frage erledigt und nicht offen:
+Der mittlere ist der lehrreiche: **Maskieren während des Trainings macht es
+schlimmer.** Wo maskiert ist, gibt es keine Strafe mehr; Splats, die dorthin
+fallen, bekommen keine Rückmeldung und wachsen unbeaufsichtigt zu Schlieren.
+Vorher hielt die Aufsicht sie wenigstens in Zaum.
 
-> Der Himmel kostet ein Prozent. Was eine Aufnahme im Freien matschig macht,
-> liegt woanders — an der Menge der Bildpunkte, die hineingeht.
+Hinterher zu löschen kann dagegen nichts verderben — das Training läuft
+unverändert, es wird nur weggenommen. Jeder Splat wird in jede fünfte Kamera
+projiziert; wer in der Mehrheit seiner Ansichten im maskierten Himmel landet,
+fliegt raus. Das passiert **von selbst**, kostet eine Viertelminute und lässt
+sich mit `--himmel-behalten` abstellen. Drinnen findet die Regel nichts und tut
+nichts.
 
-Beide Schalter bleiben, damit die Messung nachvollziehbar bleibt, und der Befehl
-warnt, wenn jemand sie benutzt. Die Himmelsmaske selbst ist übrigens in Ordnung:
-blaustichig-hell oder hell-farblos, und vom oberen Bildrand aus zusammenhängend,
-sodass ein blaues Auto mitten im Bild stehen bleibt. Beim Leuchtturm hat sie
-14,1 % der Bildfläche erwischt und die Grenze lag auf der Baumkrone. Am Ergebnis
-ändert das nichts.
+`--radius` und `--himmel` bleiben nur noch da, damit die Messungen
+nachvollziehbar bleiben; der Befehl warnt, wenn jemand sie benutzt.
 
 ## Werkzeuge
 

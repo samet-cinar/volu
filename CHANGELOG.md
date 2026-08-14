@@ -3,6 +3,48 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.20.0] — 2026-08-14
+
+### Neu — die Himmels-Splats fallen nach dem Training weg
+
+**Schärfe vom Aufnahmestandort: 191,5 → 437,9.** Der Leuchtturm steht danach mit
+Gebäude, Weg und Plattform da, wo vorher ein Schleier lag. Das ist der erste
+Eingriff gegen den Himmel, der etwas bringt — nach zwei gescheiterten.
+
+Der Unterschied ist der **Zeitpunkt**. Vorher eingreifen (Startpunkte begrenzen)
+nimmt der Rechnung nur den Anfang weg; während des Trainings eingreifen
+(maskieren) macht es schlimmer, weil ein maskierter Bereich keine Strafe mehr
+trägt und die Splats dort unbeaufsichtigt wuchern. **Hinterher** löschen kann
+dagegen nichts verderben: das Training läuft unverändert, es wird nur
+weggenommen.
+
+Jeder Splat wird in jede fünfte Kamera projiziert; wer in der Mehrheit seiner
+Ansichten im Himmel landet, fliegt raus. Standardmäßig an, abschaltbar mit
+`--himmel-behalten`, kostet rund eine Viertelminute.
+
+### Korrigiert — 0.19.1 hat die falsche Größe gemessen
+
+Dort stand, der Himmel halte 1 % der Splats und sei damit ein Rundungsfehler.
+Die Zahl stimmt und der Schluss war falsch:
+
+|                                             |            |
+| ------------------------------------------- | ---------- |
+| Anteil der Splats, die im Himmel liegen     | 0,87 %     |
+| ihr Anteil an der Gesamtfläche aller Splats | **14,8 %** |
+
+Diese Splats sind rund zwanzigmal so groß wie der Durchschnitt. Wer sie zählt,
+hält sie für nichts; wer ihre Fläche misst, sieht den Nebel.
+
+### Ein Vorzeichen, das 98 % der Szene gelöscht hat
+
+Beim ersten Durchlauf blieben von 1.574.712 Splats 6.598 übrig. `himmelMaske`
+schreibt **0 für Himmel** (so erwartet Brush eine Maske), die neue Auswertung
+liest **ungleich null als Himmel** — die Szene fiel weg und der Himmel blieb.
+Die Umkehr steht jetzt in einer eigenen Funktion mit zwei Tests, einer davon
+gegen die echte Ausgabe von `himmelMaske` statt gegen ein nachgebautes Beispiel.
+Der erste Test hatte den Fehler nicht gefunden, weil er meine eigene Konvention
+voraussetzte.
+
 ## [0.19.1] — 2026-08-14
 
 ### Gemessen — der Himmel hält ein Prozent der Splats, nicht „einen guten Teil"

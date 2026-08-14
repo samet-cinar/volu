@@ -210,6 +210,14 @@ Voruntersuchung beendet - die Splats wurden bewusst nicht gerechnet.
   ];
   if (!schalter('kein-kippen')) verkleinernArgs.push('--kippen');
 
+  // Die Himmels-Splats fallen **nach** dem Training weg. Standardmäßig an: es
+  // kostet eine Viertelminute und hat am Leuchtturm die Schärfe vom
+  // Aufnahmestandort mehr als verdoppelt (191,5 → 437,9). Drinnen findet die
+  // Regel ohnehin nichts und tut nichts. Siehe tools/himmel-splats.mjs.
+  if (!schalter('himmel-behalten')) {
+    verkleinernArgs.push('--himmel-weg', modell, '--bilder', bilderOrdner);
+  }
+
   // Der Startblick aus den Kameraposen. Scheitert das, geht die Rekonstruktion
   // trotzdem weiter — der Betrachter rät dann wie bisher.
   const blick = startblickAusModell(modell, !schalter('kein-kippen'));

@@ -54,3 +54,5 @@ export function verkleinere(
 
 /** Der Startblick als Kommentarzeile, oder eine leere Liste. */
 export function blickKommentar(roh: unknown): string[];
+
+/** Splats, die der Aufrufer als überflüssig erkannt hat, fallen mit weg. */
