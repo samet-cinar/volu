@@ -129,19 +129,19 @@
   ],
   "offenePunkte": [
     {
-      "text": "Ausreißer beschneiden: eine Rekonstruktion mit weit versprengten Splats macht jede Bildeinstellung unbrauchbar",
+      "text": "Innenraeume: der Startblick kommt jetzt aus einer wirklich gefilmten Stelle (volu_blick im Dateikopf) und steht damit drinnen. UNBEWIESEN - es gibt noch keine brauchbare Innenaufnahme: Samets Zimmervideo ergab 170/240 Bilder und 1,11 px, und die Szene ist aus jeder Pose Matsch.",
       "wer": "Claude",
       "gewicht": "mittel"
-    },
-    {
-      "text": "Innenräume lassen sich nicht ansehen — frameScene stellt die Kamera immer AUSSERHALB und zeigt die Hülle. Bei einem Raum steht man drin.",
-      "wer": "Claude",
-      "gewicht": "hoch"
     },
     {
       "text": "Name und .ai-Domain endgültig festlegen",
       "wer": "Samet",
       "gewicht": "hoch"
+    },
+    {
+      "text": "Splats im Himmel: zwei Versuche gemessen gescheitert (--radius ueber die Startpunkte, --himmel ueber die Bilder, letzterer machte es deutlich schlechter). Naechster ungeprüfter Ansatz: die Splats im maskierten Bereich NACH dem Training loeschen.",
+      "wer": "Claude",
+      "gewicht": "mittel"
     }
   ]
 }
