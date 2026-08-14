@@ -3,6 +3,33 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.19.1] — 2026-08-14
+
+### Gemessen — der Himmel hält ein Prozent der Splats, nicht „einen guten Teil"
+
+Die Annahme, die drei Versuche und zwei Fassungen lang im Projekt stand, ist
+falsch. Statt weiter zu vermuten wurde gezählt: jeder der 449.379 Splats des
+Leuchtturms in 40 Kameras projiziert und gefragt, ob er dort im maskierten
+Himmel landet.
+
+| Splats, die im Himmel liegen …    | Anteil     |
+| --------------------------------- | ---------- |
+| in wenigstens 1 % ihrer Ansichten | **1,05 %** |
+| in mehr als der Hälfte            | **0,71 %** |
+| in praktisch allen                | **0,65 %** |
+
+Damit erledigt sich die ganze Fragestellung, samt des dritten Ansatzes, der noch
+als offener Punkt notiert war (Splats nach dem Training löschen): er trifft
+0,7 % und kann nichts bewirken.
+
+Die blauen Schlieren fallen auf, aber sie sind ein Rundungsfehler im
+Splat-Haushalt. Was eine Aufnahme im Freien matschig macht, liegt woanders — an
+der Menge der Bildpunkte, die hineingeht.
+
+`--radius` und `--himmel` bleiben erhalten, damit die Messungen nachvollziehbar
+bleiben. Die Kette **warnt** jetzt, wenn jemand sie benutzt, und die
+Kopfkommentare der beiden Werkzeuge sagen selbst, dass sie nichts taugen.
+
 ## [0.19.0] — 2026-08-14
 
 ### Gemessen — die Himmelsmaske macht es schlechter, nicht besser

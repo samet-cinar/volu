@@ -1,28 +1,32 @@
 /**
  * Findet den Himmel in einem Bild und schreibt eine Maske dafür.
  *
- * **Warum das nötig ist:** eine Rekonstruktion im Freien steckt einen guten Teil
- * ihrer Splats in Wolken. Der Himmel hat keine Tiefe — er ist unendlich weit weg
- * und sieht aus jedem Blickwinkel gleich aus —, also kann die Rechnung dort
- * nichts lernen und füllt den Raum mit großen, fast durchsichtigen Flecken. Beim
- * Leuchtturm waren das die blauen Schlieren über dem Dschungel.
+ * **Diese Maske löst das Problem nicht, für das sie gebaut wurde. Sie wird für
+ * die Rekonstruktion nicht mehr empfohlen.** Der Reihe nach:
  *
- * Ein Versuch, das über die **Startpunkte** zu lösen, ist am 14.08. gemessen
- * gescheitert: Splats wachsen dort, wo die Bilder es verlangen, und der Himmel
- * verlangt es weiterhin. Man muss ihn aus den **Bildern** nehmen.
+ * Die Annahme war, eine Rekonstruktion im Freien stecke einen guten Teil ihrer
+ * Splats in den Himmel — er hat keine Tiefe, die Rechnung kann dort nichts
+ * lernen, und die blauen Schlieren über dem Dschungel des Leuchtturms fielen
+ * auf. Am 14.08. wurde nachgezählt statt weiter angenommen: jeder der 449.379
+ * Splats in 40 Kameras projiziert. **1,05 % landen überhaupt je im Himmel,
+ * 0,71 % in der Mehrheit ihrer Ansichten.** Ein Prozent.
  *
- * **Das hier ist eine Faustregel, kein Modell.** Sie erkennt blauen Himmel und
- * helle Wolken zuverlässig und versagt bei allem anderen: grauer Himmel über
- * grauer Fassade, Innenräume, Sonnenuntergänge. Deshalb meldet sie, wie viel sie
- * maskiert hat — wer 90 % seines Bildes verliert, soll das erfahren und nicht
- * eine Stunde rechnen.
+ * Vorher waren schon zwei Eingriffe gemessen gescheitert: die Startpunkte zu
+ * begrenzen, und mit genau dieser Maske zu trainieren. Der zweite machte es
+ * deutlich schlechter, weil ein maskierter Bereich **keine Strafe mehr trägt**
+ * und die Splats dort unbeaufsichtigt zu Schlieren werden.
  *
- * Zwei Regeln, die zusammengehören:
+ * Was hier steht, ist trotzdem richtig und getestet — nur eben nicht die
+ * Antwort auf „warum ist die Szene matschig". Zwei Regeln, die zusammengehören:
  *
  * 1. **Farbe** — Himmel ist blaustichig und hell, Wolken sind hell und farblos.
  * 2. **Zusammenhang** — nur was vom oberen Bildrand aus erreichbar ist, gilt als
  *    Himmel. Ohne diese zweite Regel verschwindet jedes blaue Auto und jede
  *    weiße Wand mitten im Bild.
+ *
+ * **Eine Faustregel, kein Modell.** Sie versagt bei grauem Himmel über grauer
+ * Fassade, in Innenräumen und bei Sonnenuntergängen, und meldet deshalb, wie
+ * viel sie maskiert hat.
  */
 
 /** Ist diese Farbe für sich genommen himmelverdächtig? */

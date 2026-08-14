@@ -137,11 +137,6 @@
       "text": "Name und .ai-Domain endgültig festlegen",
       "wer": "Samet",
       "gewicht": "hoch"
-    },
-    {
-      "text": "Splats im Himmel: zwei Versuche gemessen gescheitert (--radius ueber die Startpunkte, --himmel ueber die Bilder, letzterer machte es deutlich schlechter). Naechster ungeprüfter Ansatz: die Splats im maskierten Bereich NACH dem Training loeschen.",
-      "wer": "Claude",
-      "gewicht": "mittel"
     }
   ]
 }

@@ -4,15 +4,16 @@ import { join, basename } from 'node:path';
 /**
  * Begrenzt COLMAPs Punktwolke auf einen Umkreis um das Motiv.
  *
- * **Warum vorher und nicht nachher:** wer erst am Ende wegschneidet, hat die
- * Splats für Himmel und Horizont schon bezahlt — sie haben während des
- * Trainings Kapazität verbraucht, die dem Motiv gefehlt hat. Beim Leuchtturm
- * standen 1,5 Millionen Splats zur Verfügung, und ein guter Teil davon
- * beschrieb Wolken.
+ * **Der Gedanke dahinter hat sich nicht bestätigt — dieser Schalter wird nicht
+ * mehr empfohlen.** Er sollte verhindern, dass Splats für Himmel und Horizont
+ * verbraucht werden, bevor das Motiv sie bekommt. Gemessen am 14.08. wurde es
+ * dadurch schlechter (338.778 Splats und 31,9 % gefüllte Fläche gegen 449.379
+ * und 51,1 % ohne), und eine Zählung ergab, dass der Himmel überhaupt nur
+ * **1 %** der Splats hält. Splats wachsen dort, wo die Bilder es verlangen,
+ * nicht dort, wo Startpunkte liegen.
  *
- * Bekommt die Rechnung dagegen von Anfang an nur den Umkreis, den das Video
- * überhaupt hergibt, steckt sie dieselbe Menge Splats in das, was man sehen
- * will.
+ * Der Code bleibt, weil die Messung nachvollziehbar bleiben soll und weil eine
+ * Szene denkbar ist, die tatsächlich zu weit reicht. Siehe docs/aufnehmen.md.
  *
  * **Zur Einheit:** eine Rekonstruktion aus Bildern kennt keine Meter. Der
  * Maßstab ist frei, und erst ein bekannter Abstand in der Szene würde ihn

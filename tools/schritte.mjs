@@ -152,6 +152,17 @@ export function rechneSplats(
   mkdirSync(join(datensatz, 'sparse', '0'), { recursive: true });
   cpSync(bilderOrdner, join(datensatz, 'images'), { recursive: true });
 
+  // Beide Schalter sind gemessen wirkungslos bis schädlich. Sie bleiben, damit
+  // die Messung nachvollziehbar ist — aber niemand soll sie versehentlich
+  // benutzen und danach rätseln, warum das Ergebnis schlechter wurde.
+  if (radius || himmel) {
+    sage(
+      '  ! Achtung: --radius und --himmel haben in der Messung vom 14.08. nichts\n' +
+        '    gebracht (--himmel machte es deutlich schlechter). Der Himmel hält nur\n' +
+        '    rund 1 % der Splats. Siehe docs/aufnehmen.md.',
+    );
+  }
+
   if (radius) {
     // Vorher begrenzen statt hinterher wegschneiden: was jenseits des Umkreises
     // liegt, soll gar nicht erst Splats verbrauchen.
