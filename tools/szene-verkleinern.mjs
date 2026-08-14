@@ -423,17 +423,22 @@ if (direktAufgerufen) {
     const stride = kopf.props.length;
     const [ix, iy, iz] = ['x', 'y', 'z'].map((n) => kopf.props.indexOf(n));
     const lies = (i, slot) => sicht.getFloat32(kopf.datenAb + (i * stride + slot) * 4, true);
-    const { weg, ansichten } = findeHimmelSplats({
+    const isk = ['scale_0', 'scale_1', 'scale_2'].map((n) => kopf.props.indexOf(n));
+    const { imHimmel, ohneBeleg, imNebel, ansichten } = findeHimmelSplats({
       punkte: (i) => [lies(i, ix), lies(i, iy), lies(i, iz)],
+      groesste: (i) => Math.max(...isk.map((s) => Math.exp(lies(i, s)))),
+      nebel: Number(wert('nebel', '0.05')),
       anzahl: kopf.anzahl,
       modell: wert('himmel-weg', ''),
       bilderOrdner: wert('bilder', ''),
       jede: Number(wert('jede', '5')),
       anteil: Number(wert('himmel-anteil', '0.5')),
     });
-    entferne = weg;
+    entferne = new Set([...imHimmel, ...ohneBeleg, ...imNebel]);
+    const zahl = (n) => n.toLocaleString('de-DE');
     console.log(
-      `  Himmel: ${weg.size.toLocaleString('de-DE')} Splats aus ${ansichten} Ansichten entfernt`,
+      `  Aus ${ansichten} Ansichten entfernt: ${zahl(imHimmel.size)} im Himmel, ` +
+        `${zahl(ohneBeleg.size)} durch kein Bild belegt, ${zahl(imNebel.size)} groesser als ihre Beobachtung`,
     );
   }
 

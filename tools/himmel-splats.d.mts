@@ -24,7 +24,7 @@ export function projiziere(
   kamera: Kamera,
 ): { u: number; v: number; tiefe: number } | null;
 
-/** Welche Splats liegen in mindestens `anteil` ihrer Ansichten im Himmel? */
+/** Zwei Mengen: im Himmel, und durch kein einziges Bild belegt. */
 export function himmelSplats(argumente: {
   punkte: (i: number) => number[];
   anzahl: number;
@@ -32,7 +32,7 @@ export function himmelSplats(argumente: {
   kamera: Kamera;
   hole: (pose: Pose) => Uint8Array | null;
   anteil?: number;
-}): Set<number>;
+}): { imHimmel: Set<number>; ohneBeleg: Set<number>; gesehen: Int32Array };
 
 /** Derselbe Vorgang für ein ganzes COLMAP-Modell samt Bildern. */
 export function findeHimmelSplats(argumente: {
@@ -42,7 +42,15 @@ export function findeHimmelSplats(argumente: {
   bilderOrdner: string;
   jede?: number;
   anteil?: number;
-}): { weg: Set<number>; ansichten: number };
+}): { imHimmel: Set<number>; ohneBeleg: Set<number>; ansichten: number };
 
 /** Dreht „0 ist Himmel" in „1 ist Himmel". */
 export function alsHimmelEins(maske: Uint8Array): Uint8Array;
+
+/** Splats, die groesser sind, als ihre naechste Beobachtung hergibt. */
+export function nebelSplats(argumente: {
+  groesste: (i: number) => number;
+  naechste: Float64Array;
+  anzahl: number;
+  faktor?: number;
+}): Set<number>;

@@ -132,6 +132,42 @@ fliegt raus. Das passiert **von selbst**, kostet eine Viertelminute und lässt
 sich mit `--himmel-behalten` abstellen. Drinnen findet die Regel nichts und tut
 nichts.
 
+## Nur behalten, was die Bilder hergeben
+
+Aus demselben Durchgang kommen zwei weitere Regeln, die dieselbe Frage stellen:
+**ist dieser Splat durch die Aufnahme gedeckt?**
+
+| Regel                      | Splats | Anteil an der Fläche | Schärfe danach |
+| -------------------------- | ------ | -------------------- | -------------- |
+| (nichts)                   | –      | –                    | 191,5          |
+| im Himmel                  | 0,87 % | 14,8 %               | 437,9          |
+| durch kein Bild belegt     | 0,11 % | 19,3 %               | 493,0          |
+| größer als die Beobachtung | 0,66 % | 41,3 %               | **1026,1**     |
+
+**Anderthalb Prozent der Splats halten drei Viertel der Fläche.** Wenige,
+riesige, fast durchsichtige Gebilde — der Nebel über allem.
+
+- **Durch kein Bild belegt:** keine der Ansichten hat diesen Splat je gesehen.
+  Was keine Kamera gesehen hat, kann die Rechnung nicht gelernt haben.
+- **Größer als die Beobachtung** (`--nebel`, Standard 0,05): eine echte
+  Oberfläche ist klein gegen die Entfernung, aus der man sie sieht.
+
+Wie weit man gehen darf, ist gemessen — und die Schärfe allein lügt dabei:
+
+| `--nebel` | entfernt   | Schärfe  | gefüllte Fläche |
+| --------- | ---------- | -------- | --------------- |
+| 0,20      | 0,05 %     | 650      | 99,5 %          |
+| **0,05**  | **0,66 %** | **1026** | **97,4 %**      |
+| 0,02      | 4,94 %     | 1314     | 95,4 %          |
+| 0,005     | 39,9 %     | 3551     | **65,6 %**      |
+
+Bei 0,005 ist der Leuchtturm durchlöchert. Die Schärfe steigt trotzdem, **weil
+Löcher Kanten sind.** Die gefüllte Fläche ist der Wächter, nicht die Schärfe.
+
+**Bei Innenräumen ungeprüft:** dort steht die Kamera nah an der Wand, und eine
+echte Wandfläche kann das Verhältnis erreichen, ohne Nebel zu sein. Wenn eine
+Innenaufnahme löchrig wird, zuerst `--nebel 0.2` versuchen.
+
 `--radius` und `--himmel` bleiben nur noch da, damit die Messungen
 nachvollziehbar bleiben; der Befehl warnt, wenn jemand sie benutzt.
 

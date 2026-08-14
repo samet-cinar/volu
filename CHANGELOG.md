@@ -3,6 +3,49 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.21.0] — 2026-08-14
+
+### Neu — nur behalten, was die Bilder hergeben: Schärfe 191,5 → 1026,1
+
+Drei Regeln, die alle dasselbe fragen: **ist dieser Splat durch die Aufnahme
+gedeckt?** Alle drei greifen **nach** dem Training, wo nichts mehr zu verderben
+ist, und alle drei sind an derselben Drohnenumrundung gemessen.
+
+| Regel                          | Splats     | Anteil an der Fläche | Schärfe danach |
+| ------------------------------ | ---------- | -------------------- | -------------- |
+| (nichts)                       | –          | –                    | 191,5          |
+| im Himmel                      | 0,87 %     | 14,8 %               | 437,9          |
+| **durch kein Bild belegt**     | **0,11 %** | **19,3 %**           | 493,0          |
+| **größer als die Beobachtung** | **0,66 %** | **41,3 %**           | **1026,1**     |
+
+**Die mittlere Spalte ist die eigentliche Nachricht.** Anderthalb Prozent der
+Splats halten drei Viertel der gesamten Splat-Fläche. Es sind wenige, riesige,
+fast durchsichtige Gebilde — der Nebel, der über allem lag.
+
+- **Durch kein Bild belegt:** 1.802 Splats hat keine der 80 Ansichten je
+  gesehen. Was keine Kamera gesehen hat, kann die Rechnung nicht gelernt haben.
+- **Größer als die Beobachtung:** eine echte Oberfläche ist klein gegen die
+  Entfernung, aus der man sie sieht. Wessen längster Halbmesser ein Zwanzigstel
+  seines nächsten Beobachtungsabstands erreicht, überspannt fast drei Grad des
+  Blickfelds — das ist Dunst, keine Fläche. Einstellbar mit `--nebel`.
+
+### Wo die Grenze liegt — und warum die Schärfe allein lügt
+
+| `--nebel`           | entfernt   | Schärfe  | gefüllte Fläche |
+| ------------------- | ---------- | -------- | --------------- |
+| 0,20                | 0,05 %     | 650      | 99,5 %          |
+| **0,05 (Standard)** | **0,66 %** | **1026** | **97,4 %**      |
+| 0,02                | 4,94 %     | 1314     | 95,4 %          |
+| 0,005               | 39,9 %     | 3551     | **65,6 %**      |
+
+Bei 0,005 ist der Leuchtturm durchlöchert. Die Schärfe steigt trotzdem, **weil
+Löcher Kanten sind** — genau die Schwäche des Maßes, die seit dem 13.08. in
+`szene-vergleich.mts` dokumentiert ist. Die gefüllte Fläche ist der Wächter.
+
+Voreingestellt ist deshalb 0,05: der größte Teil des Gewinns, weit weg von der
+Kante. **Bei Innenräumen ungeprüft** — dort steht die Kamera nah an der Wand,
+und eine echte Wandfläche kann das Verhältnis erreichen, ohne Nebel zu sein.
+
 ## [0.20.0] — 2026-08-14
 
 ### Neu — die Himmels-Splats fallen nach dem Training weg

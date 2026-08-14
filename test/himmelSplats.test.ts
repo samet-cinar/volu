@@ -5,6 +5,7 @@ import {
   projiziere,
   himmelSplats,
   alsHimmelEins,
+  nebelSplats,
 } from '../tools/himmel-splats.mjs';
 import { himmelMaske } from '../tools/himmel.mjs';
 
@@ -83,28 +84,33 @@ describe('himmelSplats', () => {
     // y negativ heißt im Bild oben — dort ist die Maske Himmel.
     const oben = [0, -0.4, 0];
     const unten = [0, 0.4, 0];
-    const weg = himmelSplats({
+    const { imHimmel } = himmelSplats({
       punkte: (i: number) => (i === 0 ? oben : unten),
       anzahl: 2,
       posen,
       kamera: KAMERA,
       hole: () => obenHimmel,
     });
-    expect(weg.has(0)).toBe(true);
-    expect(weg.has(1)).toBe(false);
+    expect(imHimmel.has(0)).toBe(true);
+    expect(imHimmel.has(1)).toBe(false);
   });
 
-  it('lässt in Ruhe, was in keiner Ansicht zu sehen war', () => {
-    // Ein Splat hinter allen Kameras darf nicht als Himmel gelten — sonst
-    // faellt weg, was nur ungluecklich liegt.
-    const weg = himmelSplats({
-      punkte: () => [0, 0, 100],
+  it('trennt „im Himmel" von „durch kein Bild belegt"', () => {
+    // **Zwei verschiedene Gruende, wegzufallen.** Ein Splat hinter allen
+    // Kameras ist nicht Himmel — er ist unbelegt. Am Leuchtturm sind das
+    // 0,11 % der Splats und 19,3 % ihrer Flaeche.
+    // z = −100 + 5 liegt **hinter** beiden Kameras. (Der frühere Testpunkt
+    // [0,0,100] lag davor und mitten im Bild — er prüfte gar nicht, was der
+    // Kommentar behauptete.)
+    const { imHimmel, ohneBeleg } = himmelSplats({
+      punkte: () => [0, 0, -100],
       anzahl: 1,
       posen,
       kamera: KAMERA,
       hole: () => obenHimmel,
     });
-    expect(weg.size).toBe(0);
+    expect(imHimmel.size).toBe(0);
+    expect(ohneBeleg.has(0)).toBe(true);
   });
 
   it('achtet auf die Schwelle', () => {
@@ -112,14 +118,15 @@ describe('himmelSplats', () => {
     const hole = (pose: { name: string }) =>
       pose.name === 'a' ? obenHimmel : new Uint8Array(10000);
     const args = { punkte: () => [0, -0.4, 0], anzahl: 1, posen, kamera: KAMERA, hole };
-    expect(himmelSplats({ ...args, anteil: 0.5 }).size).toBe(1);
-    expect(himmelSplats({ ...args, anteil: 0.9 }).size).toBe(0);
+    expect(himmelSplats({ ...args, anteil: 0.5 }).imHimmel.size).toBe(1);
+    expect(himmelSplats({ ...args, anteil: 0.9 }).imHimmel.size).toBe(0);
   });
 
-  it('überspringt Ansichten ohne Maske, statt sie als „kein Himmel" zu zählen', () => {
-    // Sonst verwaessert ein fehlendes Bild das Verhaeltnis und rettet Splats,
-    // die weg gehoeren.
-    const weg = himmelSplats({
+  it('zaehlt ein Bild ohne Maske als Beleg, aber nicht als Urteil', () => {
+    // Beides zusammen ist der Punkt: das zweite Bild belegt den Splat (er ist
+    // nicht unbelegt), verwaessert aber das Himmelsverhaeltnis nicht — sonst
+    // rettet ein fehlendes Bild Splats, die weg gehoeren.
+    const ergebnis = himmelSplats({
       punkte: () => [0, -0.4, 0],
       anzahl: 1,
       posen,
@@ -127,7 +134,9 @@ describe('himmelSplats', () => {
       hole: (pose: { name: string }) => (pose.name === 'a' ? obenHimmel : null),
       anteil: 0.9,
     });
-    expect(weg.size).toBe(1);
+    expect(ergebnis.imHimmel.size).toBe(1);
+    expect(ergebnis.ohneBeleg.size).toBe(0);
+    expect(ergebnis.gesehen[0]).toBe(2);
   });
 });
 
@@ -157,5 +166,51 @@ describe('alsHimmelEins', () => {
     const gedreht = alsHimmelEins(himmelMaske(rgb, B, H));
     expect(gedreht[0]).toBe(1); // oben: Himmel
     expect(gedreht[(H - 1) * B]).toBe(0); // unten: Boden
+  });
+});
+
+describe('nebelSplats', () => {
+  it('entfernt, was im Verhaeltnis zu seinem Beobachtungsabstand zu gross ist', () => {
+    // Ein Splat von 1 Einheit aus 5 Einheiten gesehen: Verhaeltnis 0,2.
+    const weg = nebelSplats({
+      groesste: (i: number) => [1, 0.1][i],
+      naechste: Float64Array.from([5, 5]),
+      anzahl: 2,
+      faktor: 0.05,
+    });
+    expect(weg.has(0)).toBe(true);
+    expect(weg.has(1)).toBe(false);
+  });
+
+  it('urteilt nach dem naechsten Standort, nicht nach irgendeinem', () => {
+    // Derselbe Splat, einmal aus 100 und einmal aus 2 Einheiten gesehen: es
+    // gilt die strengste Beobachtung, also 2.
+    expect(
+      nebelSplats({ groesste: () => 1, naechste: Float64Array.from([2]), anzahl: 1, faktor: 0.05 })
+        .size,
+    ).toBe(1);
+    expect(
+      nebelSplats({
+        groesste: () => 1,
+        naechste: Float64Array.from([100]),
+        anzahl: 1,
+        faktor: 0.05,
+      }).size,
+    ).toBe(0);
+  });
+
+  it('laesst unbeobachtete Splats in Ruhe — dafuer gibt es ohneBeleg', () => {
+    // Ohne Beobachtung gibt es keinen Abstand, gegen den zu messen waere. Ein
+    // Unendlich duerfte hier keine Division ergeben, die zufaellig durchgeht.
+    expect(
+      nebelSplats({ groesste: () => 1e9, naechste: Float64Array.from([Infinity]), anzahl: 1 }).size,
+    ).toBe(0);
+  });
+
+  it('tut nichts, wenn die Regel abgeschaltet ist', () => {
+    expect(
+      nebelSplats({ groesste: () => 1, naechste: Float64Array.from([1]), anzahl: 1, faktor: 0 })
+        .size,
+    ).toBe(0);
   });
 });

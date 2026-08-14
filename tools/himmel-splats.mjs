@@ -96,23 +96,80 @@ export function projiziere(p, r, t, kamera) {
  */
 export function himmelSplats({ punkte, anzahl, posen, kamera, hole, anteil = 0.5 }) {
   const himmel = new Int32Array(anzahl);
+  // **Zwei Zähler, mit Absicht.** `gesehen` beantwortet „gibt es überhaupt ein
+  // Bild, auf dem dieser Splat vorkommt"; `bewertet` nur „auf wie vielen davon
+  // ließ sich Himmel oder nicht entscheiden". Ein Bild ohne Maske belegt den
+  // Splat, darf aber das Himmelsverhältnis nicht verwässern — sonst rettet ein
+  // fehlendes Bild Splats, die weg gehören.
   const gesehen = new Int32Array(anzahl);
+  const bewertet = new Int32Array(anzahl);
+  // Der **nächste** Standort, aus dem der Splat je zu sehen war. Aus ihm folgt,
+  // wie groß er höchstens sein darf — siehe `nebelSplats`.
+  const naechste = new Float64Array(anzahl).fill(Infinity);
 
   for (const pose of posen) {
     const maske = hole(pose);
-    if (!maske) continue;
     const r = drehung(pose.q);
     for (let i = 0; i < anzahl; i++) {
       const stelle = projiziere(punkte(i), r, pose.t, kamera);
       if (!stelle) continue;
       gesehen[i]++;
+      if (stelle.tiefe < naechste[i]) naechste[i] = stelle.tiefe;
+      if (!maske) continue;
+      bewertet[i]++;
       if (maske[stelle.v * kamera.breite + stelle.u]) himmel[i]++;
     }
   }
 
-  const weg = new Set();
+  const imHimmel = new Set();
+  const ohneBeleg = new Set();
   for (let i = 0; i < anzahl; i++) {
-    if (gesehen[i] > 0 && himmel[i] / gesehen[i] >= anteil) weg.add(i);
+    if (gesehen[i] === 0) ohneBeleg.add(i);
+    else if (bewertet[i] > 0 && himmel[i] / bewertet[i] >= anteil) imHimmel.add(i);
+  }
+  return { imHimmel, ohneBeleg, gesehen, naechste };
+}
+
+/**
+ * Splats, die **größer sind, als ihre Beobachtung hergibt** — der Nebel.
+ *
+ * Eine echte Oberfläche ist klein gegen die Entfernung, aus der man sie sieht.
+ * Ein Splat, dessen längster Halbmesser ein Zehntel seines nächsten
+ * Beobachtungsabstands erreicht, überspannt rund sechs Grad des Blickfelds; das
+ * ist keine Fläche mehr, das ist Dunst. Am Leuchtturm gemessen:
+ *
+ * | Grenze | entfernt | Schärfe | gefüllte Fläche |
+ * | --- | --- | --- | --- |
+ * | aus | – | 493 | 99,5 % |
+ * | 0,20 | 0,05 % | 650 | 99,5 % |
+ * | 0,10 | 0,19 % | 858 | 98,4 % |
+ * | **0,05** | **0,66 %** | **1026** | **97,4 %** |
+ * | 0,02 | 4,94 % | 1314 | 95,4 % |
+ * | 0,01 | 17,2 % | 1774 | 92,9 % |
+ * | 0,005 | 39,9 % | 3551 | **65,6 %** |
+ *
+ * **Die letzte Zeile ist eine Warnung, kein Erfolg.** Bei 0,005 ist der Turm
+ * durchlöchert; die Schärfe steigt, weil Löcher Kanten sind. Das ist genau die
+ * Schwäche des Maßes, die in `szene-vergleich.mts` steht — die gefüllte Fläche
+ * ist der Wächter, nicht die Schärfe.
+ *
+ * Voreingestellt ist deshalb **0,05**: der größte Teil des Gewinns, weit weg
+ * von der Kante. 0,02 misst besser und nimmt siebenmal so viel weg.
+ *
+ * Gemessen wird gegen den **nächsten** Standort, nicht den mittleren: das ist
+ * die strengste Beobachtung, die es gibt, und damit die vorsichtigste Regel.
+ * Wer nie gesehen wurde, fällt nicht hierunter — dafür gibt es `ohneBeleg`.
+ *
+ * **Ungeprüft bei Innenräumen.** Dort steht die Kamera nah an der Wand, und
+ * eine echte Wandfläche kann das Verhältnis erreichen, ohne Nebel zu sein. Die
+ * Zahlen oben stammen aus **einer** Außenaufnahme.
+ */
+export function nebelSplats({ groesste, naechste, anzahl, faktor = 0.05 }) {
+  const weg = new Set();
+  if (!faktor) return weg;
+  for (let i = 0; i < anzahl; i++) {
+    if (!Number.isFinite(naechste[i])) continue;
+    if (groesste(i) / naechste[i] >= faktor) weg.add(i);
   }
   return weg;
 }
@@ -137,14 +194,22 @@ export function alsHimmelEins(maske) {
  * `jede` überspringt Posen: benachbarte Bilder einer Umrundung zeigen fast
  * dasselbe, und jede fünfte reicht für die Frage „liegt der Splat im Himmel".
  * Das ist der Unterschied zwischen einer und fünf Minuten.
+ *
+ * Zurück kommen **zwei** Mengen, weil zwei verschiedene Dinge gemeint sind:
+ * `imHimmel` ist belegt und gehört trotzdem nicht zur Szene, `ohneBeleg` ist
+ * durch **kein einziges** Bild gestützt. Am Leuchtturm sind das 0,11 % der
+ * Splats — und 19,3 % ihrer Fläche. Was keine Kamera je gesehen hat, kann die
+ * Rechnung auch nicht gelernt haben; es ist geraten und darf weg.
  */
 export function findeHimmelSplats({
   punkte,
+  groesste,
   anzahl,
   modell,
   bilderOrdner,
   jede = 5,
   anteil = 0.5,
+  nebel = 0.05,
 }) {
   const kamera = leseKamera(readFileSync(join(modell, 'cameras.bin')));
   const alle = lesePosen(join(modell, 'images.bin'));
@@ -168,8 +233,18 @@ export function findeHimmelSplats({
     return alsHimmelEins(himmelMaske(roh.stdout, kamera.breite, kamera.hoehe));
   };
 
+  const { imHimmel, ohneBeleg, naechste } = himmelSplats({
+    punkte,
+    anzahl,
+    posen,
+    kamera,
+    hole,
+    anteil,
+  });
   return {
-    weg: himmelSplats({ punkte, anzahl, posen, kamera, hole, anteil }),
+    imHimmel,
+    ohneBeleg,
+    imNebel: groesste ? nebelSplats({ groesste, naechste, anzahl, faktor: nebel }) : new Set(),
     ansichten: posen.length,
   };
 }
