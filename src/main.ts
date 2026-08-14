@@ -1,7 +1,7 @@
 import { initGpu } from './gpu/device';
 import { createRenderer, type Renderer } from './gpu/renderer';
 import { loadScene, readSceneFile, type Fortschritt } from './scene/loader';
-import { boundsOf, frameScene, type CameraState } from './camera/camera';
+import { boundsOf, clampPitch, frameScene, type CameraState } from './camera/camera';
 import { attachControls } from './camera/controls';
 import { createShell } from './ui/shell';
 import { attachDropZone } from './ui/dropZone';
@@ -47,10 +47,33 @@ async function start(): Promise<void> {
     renderer?.resize(canvas.clientWidth, canvas.clientHeight, window.devicePixelRatio);
   }
 
+  /**
+   * Ein Blickwinkel lässt sich in der Adresse mitgeben: `?yaw=&pitch=&abstand=`.
+   *
+   * `abstand` ist ein Faktor auf den selbst gewählten Ausschnitt, kein absoluter
+   * Wert — der hinge sonst von der Größe der Szene ab, und die ist bei jeder
+   * Aufnahme anders. Damit lässt sich ein Blick weitergeben, ohne die Szene zu
+   * kennen.
+   */
+  function ausAdresse(basis: CameraState): CameraState {
+    const p = new URL(window.location.href).searchParams;
+    const zahl = (name: string, standard: number): number => {
+      const roh = p.get(name);
+      const wert = roh === null ? Number.NaN : Number(roh);
+      return Number.isFinite(wert) ? wert : standard;
+    };
+    return {
+      ...basis,
+      yaw: zahl('yaw', basis.yaw),
+      pitch: clampPitch(zahl('pitch', basis.pitch)),
+      distance: basis.distance * Math.max(0.01, zahl('abstand', 1)),
+    };
+  }
+
   function show(scene: SplatScene, quelle: string, sichtbar = scene.count): void {
     renderer?.destroy();
     renderer = createRenderer(gpu, scene, sichtbar);
-    camera = frameScene({ ...scene, count: sichtbar });
+    camera = ausAdresse(frameScene({ ...scene, count: sichtbar }));
     home = camera;
     sceneRadius = boundsOf(scene.positions, sichtbar).radius;
     resize();
@@ -76,7 +99,7 @@ async function start(): Promise<void> {
     renderer.ergaenze(fortschritt.scene, fortschritt.von, fortschritt.bis);
     if (!eingriff.geschehen) {
       const ausschnitt = { ...fortschritt.scene, count: fortschritt.bereit };
-      home = frameScene(ausschnitt);
+      home = ausAdresse(frameScene(ausschnitt));
       camera = { ...home, yaw: camera.yaw, pitch: camera.pitch };
       sceneRadius = boundsOf(fortschritt.scene.positions, fortschritt.bereit).radius;
     }

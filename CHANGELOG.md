@@ -3,6 +3,20 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.17.0] — 2026-08-14
+
+### Neu — ein Blickwinkel in der Adresse
+
+`?yaw=&pitch=&abstand=` neben `?szene=`. Damit lässt sich ein bestimmter Blick
+weitergeben, statt zu schreiben „dreh mal nach links und geh näher ran".
+
+`abstand` ist bewusst ein **Faktor** auf den selbst gewählten Ausschnitt, kein
+absoluter Wert: der hinge von der Größe der Szene ab, und die ist bei jeder
+Aufnahme anders. So funktioniert dieselbe Adresse für einen Kaktus wie für eine
+Drohnenaufnahme.
+
+Das ist der erste Schritt zu dem, was als „teilbare Adresse je Szene" offen steht.
+
 ## [0.16.0] — 2026-08-14
 
 ### Neu — Ausreißer beschneiden und Nadeln entfernen
