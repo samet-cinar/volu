@@ -1,4 +1,27 @@
 /**
+ * Warnt, wenn die kamerabasierten Regeln zu viel wegnehmen.
+ *
+ * **Der Fall, gegen den das steht:** die Regeln sind alle an **einer**
+ * Außenaufnahme gemessen. Drinnen steht die Kamera nah an der Wand, und eine
+ * echte Wandfläche kann das Größenverhältnis erreichen, ohne Nebel zu sein.
+ * Beim Leuchtturm fielen zusammen rund 2,4 % — wird daraus ein Fünftel, stimmt
+ * die Annahme für diese Szene nicht, und das soll dastehen, bevor jemand
+ * ratlos auf ein löchriges Ergebnis schaut.
+ *
+ * Gibt eine leere Zeichenkette zurück, wenn alles im Rahmen ist.
+ */
+export function warnungWennZuViel(entfernt, anzahl, grenze = 0.1) {
+  if (anzahl === 0 || entfernt / anzahl < grenze) return '';
+  return (
+    `  ! ${((entfernt / anzahl) * 100).toFixed(1)} % der Splats fallen den ` +
+    `Kamera-Regeln zum Opfer.\n` +
+    `    Bei einer Aufnahme im Freien sind es rund 2 %. Drinnen kann die\n` +
+    `    Nebel-Regel echte Wandflächen treffen — dann --nebel 0.2 oder ganz\n` +
+    `    --himmel-behalten versuchen. Siehe docs/aufnehmen.md.`
+  );
+}
+
+/**
  * Die Regeln, nach denen Splats **aussortiert** werden.
  *
  * Getrennt von `szene-verkleinern.mjs`, weil die dort über die eigene

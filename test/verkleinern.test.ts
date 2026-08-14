@@ -12,6 +12,7 @@ import {
   gradAusAnzahl,
   koeffizienten,
 } from '../tools/szene-verkleinern.mjs';
+import { warnungWennZuViel } from '../tools/aussortieren.mjs';
 
 /**
  * `Buffer.buffer` ist `ArrayBufferLike` und damit auch `SharedArrayBuffer`. Der
@@ -429,5 +430,24 @@ describe('striche', () => {
   it('tut nichts, wenn die Regel abgeschaltet ist', () => {
     const { bericht } = verkleinere(mitBaendern(100, 5, 50), { striche: 0, maxBytes: 1 << 30 });
     expect(bericht.nachher.splats).toBe(105);
+  });
+});
+
+describe('warnungWennZuViel', () => {
+  it('schweigt, solange es im Rahmen bleibt', () => {
+    // Beim Leuchtturm waren es rund 2,4 % — das ist der Normalfall draussen.
+    expect(warnungWennZuViel(24, 1000)).toBe('');
+  });
+
+  it('warnt, wenn ein Fuenftel faellt', () => {
+    // Der Fall, den wir fuer Innenraeume befuerchten: die Nebel-Regel trifft
+    // echte Wandflaechen, weil die Kamera nah dran steht.
+    const w = warnungWennZuViel(200, 1000);
+    expect(w).toMatch(/20\.0 %/);
+    expect(w).toMatch(/--nebel 0\.2/);
+  });
+
+  it('faellt bei einer leeren Szene nicht auf die Nase', () => {
+    expect(warnungWennZuViel(0, 0)).toBe('');
   });
 });

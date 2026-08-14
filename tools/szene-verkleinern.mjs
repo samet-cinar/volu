@@ -28,7 +28,7 @@
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { findeHimmelSplats } from './himmel-splats.mjs';
-import { innerhalb, nadeln, striche } from './aussortieren.mjs';
+import { innerhalb, nadeln, striche, warnungWennZuViel } from './aussortieren.mjs';
 
 const HEADER_END = 'end_header\n';
 
@@ -371,6 +371,7 @@ if (direktAufgerufen) {
       `  Aus ${ansichten} Ansichten entfernt: ${zahl(imHimmel.size)} im Himmel, ` +
         `${zahl(ohneBeleg.size)} durch kein Bild belegt, ${zahl(imNebel.size)} groesser als ihre Beobachtung`,
     );
+    console.log(warnungWennZuViel(entferne.size, kopf.anzahl));
   }
 
   const { datei, bericht } = verkleinere(
