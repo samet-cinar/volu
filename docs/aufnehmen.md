@@ -84,6 +84,45 @@ der Abgleich der Bilder untereinander.
 Ansehen dann mit `npm run dev` und `/?szene=<Adresse der Datei>` — oder die
 Datei einfach ins Fenster ziehen.
 
+## Die Schalter für draußen
+
+Eine Aufnahme im Freien hat drei Krankheiten, die drinnen nicht vorkommen. Alle
+drei sind gemessen, nicht vermutet — an derselben Drohnenumrundung eines
+Leuchtturms, 200 Bilder, jedes Mal derselbe Blickwinkel zum Vergleich.
+
+**Der Horizont bläht den Ausschnitt auf.** Am Rand entstehen Splats, die nichts
+zeigen: beim Leuchtturm lag der halbe Abstand bei 6,7 Einheiten, der größte bei 182. Ein Prozent der Splats bestimmte, wohin die Kamera schaut.
+
+```bash
+--beschneiden 97    # wirft weg, was weiter als das 97. Perzentil vom Median-Mittelpunkt liegt
+--nadeln 8          # wirft Splats weg, deren längste Achse 8× die kürzeste ist
+```
+
+**Der Himmel frisst Splats.** Er hat keine Tiefe — unendlich weit weg, aus jedem
+Blickwinkel gleich —, also kann die Rechnung dort nichts lernen und füllt ihn
+mit großen, fast durchsichtigen Flecken. Beim Leuchtturm waren das die blauen
+Schlieren über dem Dschungel.
+
+```bash
+--himmel            # maskiert den Himmel in allen Bildern, bevor Brush rechnet
+--himmel --streng 1.4   # strenger, wenn zu wenig erkannt wird
+```
+
+Die Maske entsteht aus zwei Regeln: **blaustichig-hell oder hell-farblos**, und
+**vom oberen Bildrand aus zusammenhängend**. Die zweite Regel ist der Grund,
+warum ein blaues Auto mitten im Bild stehen bleibt. Der Befehl meldet, wie viel
+er maskiert hat, und warnt über 70 % und unter 1 % — eine Faustregel, die bei
+grauem Himmel über grauer Fassade und in Innenräumen versagt, und sie soll das
+sagen, bevor eine halbe Stunde Rechnung vergeht.
+
+**Was nicht funktioniert hat:** die Startpunkte auf einen Umkreis zu begrenzen
+(`--radius`). Der Gedanke war naheliegend — was weit weg ist, soll gar nicht
+erst Splats verbrauchen. Gemessen wurde das Gegenteil: 338.778 Splats und 31,9 %
+gefüllte Fläche gegenüber 449.379 und 51,1 % ohne. **Splats wachsen dort, wo die
+Bilder es verlangen**, nicht dort, wo Startpunkte liegen; die Begrenzung nimmt
+der Rechnung nur den Anfang weg. Deshalb der Umweg über die Bilder. Der Schalter
+bleibt, aber `--himmel` ist der richtige Hebel.
+
 ## Werkzeuge
 
 Drei Programme, die nicht im Projekt liegen können (zu groß, fremde Lizenzen):

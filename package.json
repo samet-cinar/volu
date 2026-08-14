@@ -1,6 +1,6 @@
 {
   "name": "volu",
-  "version": "0.17.0",
+  "version": "0.18.0",
   "private": true,
   "type": "module",
   "description": "Begehbare 3D-Aufnahmen im Browser — gerechnet auf dem Gerät des Besuchers, ohne Upload und ohne Konto.",
@@ -28,7 +28,8 @@
     "szene:verkleinern": "node tools/szene-verkleinern.mjs",
     "szene:ansehen": "tsx tools/szene-ansehen.mts",
     "szene:umrundung": "tsx tools/umrundung.mts",
-    "rekonstruieren": "node tools/rekonstruktion.mjs"
+    "rekonstruieren": "node tools/rekonstruktion.mjs",
+    "szene:vergleich": "tsx tools/szene-vergleich.mts"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

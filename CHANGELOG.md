@@ -3,6 +3,46 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.18.0] — 2026-08-14
+
+### Neu — den Himmel aus den Bildern nehmen
+
+`--himmel` maskiert vor dem Training den Himmel in allen Bildern. Er hat keine
+Tiefe — unendlich weit weg, aus jedem Blickwinkel gleich —, also kann die
+Rechnung dort nichts lernen und füllt ihn mit großen, fast durchsichtigen
+Flecken. Beim Leuchtturm waren das die blauen Schlieren über dem Dschungel.
+
+Zwei Regeln, die zusammengehören:
+
+1. **Farbe** — blaustichig und hell, oder hell und farblos.
+2. **Zusammenhang** — nur was vom oberen Bildrand aus erreichbar ist, zählt.
+
+Die zweite Regel ist der ganze Punkt. Ohne sie verschwindet jedes blaue Auto und
+jedes helle Fenster mitten im Bild; ein Test hält das fest, ein zweiter, dass
+der Himmel links und rechts an einem Turm vorbei zusammenhängend bleibt.
+
+Das ist eine **Faustregel, kein Modell**, und sie versagt bei grauem Himmel über
+grauer Fassade, bei Sonnenuntergängen und in Innenräumen. Deshalb meldet sie den
+maskierten Anteil und warnt über 70 % und unter 1 % — bevor eine halbe Stunde
+gerechnet wird, nicht danach. Beim Leuchtturm: 14,1 % im Mittel, 26,7 % im
+schlimmsten Bild, Grenze auf der Baumkrone.
+
+### Neu — Startpunkte auf einen Umkreis begrenzen
+
+`--radius <faktor>` wirft aus dem COLMAP-Modell alles heraus, was weiter als das
+Vielfache des halben Abstands vom Median-Mittelpunkt liegt. Median, nicht
+Mittelwert: sonst ziehen genau die Ausreißer den Mittelpunkt zu sich, die weg
+sollen.
+
+**Gemessen hat es das Ergebnis verschlechtert** — 338.778 Splats und 31,9 %
+gefüllte Fläche gegenüber 449.379 und 51,1 % ohne. Splats wachsen dort, wo die
+Bilder es verlangen, nicht dort, wo Startpunkte liegen; die Begrenzung nimmt der
+Rechnung nur den Anfang weg. Der Schalter bleibt für den Fall, dass eine Szene
+tatsächlich zu weit reicht, aber der richtige Hebel ist `--himmel`.
+
+Das negative Ergebnis steht in `docs/aufnehmen.md`, damit es niemand — ich
+eingeschlossen — ein zweites Mal versucht.
+
 ## [0.17.0] — 2026-08-14
 
 ### Neu — ein Blickwinkel in der Adresse

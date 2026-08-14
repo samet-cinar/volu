@@ -1,6 +1,8 @@
 import { existsSync, mkdirSync, readdirSync, statSync, cpSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { bilderRate, bildpunkte, leseModellBericht, waehleAbgleich } from './kette.mjs';
+import { begrenzeModell } from './begrenzen.mjs';
 
 /**
  * Die drei Schritte, die fremde Programme aufrufen.
@@ -143,13 +145,39 @@ function berichteModell({ lauf, gefunden, sage }, modell, anzahlBilder) {
 /** Schritt 3: Brush rechnet aus Bildern und Posen die Splats. */
 export function rechneSplats(
   { lauf, gefunden, sage },
-  { arbeit, bilderOrdner, modell, schritte, shGrad },
+  { arbeit, bilderOrdner, modell, schritte, shGrad, radius, himmel },
 ) {
   // Brush erwartet den COLMAP-Aufbau: `images/` neben `sparse/0/`.
   const datensatz = join(arbeit, 'datensatz');
   mkdirSync(join(datensatz, 'sparse', '0'), { recursive: true });
   cpSync(bilderOrdner, join(datensatz, 'images'), { recursive: true });
-  cpSync(modell, join(datensatz, 'sparse', '0'), { recursive: true });
+
+  if (radius) {
+    // Vorher begrenzen statt hinterher wegschneiden: was jenseits des Umkreises
+    // liegt, soll gar nicht erst Splats verbrauchen.
+    const b = begrenzeModell(modell, join(datensatz, 'sparse', '0'), radius);
+    sage(
+      `  Umkreis ${radius}× halber Abstand: ${zahl(b.nachher)} von ${zahl(b.vorher)} Punkten` +
+        ` bleiben (Grenze ${b.grenze.toFixed(2)})`,
+    );
+  } else {
+    cpSync(modell, join(datensatz, 'sparse', '0'), { recursive: true });
+  }
+
+  if (himmel) {
+    // Den Himmel aus den Bildern nehmen, nicht aus den Startpunkten: Splats
+    // wachsen dort, wo die Bilder es verlangen. Was maskiert ist, verlangt
+    // nichts mehr.
+    sage('  Himmelsmasken werden gebaut …');
+    const hier = dirname(fileURLToPath(import.meta.url));
+    const ausgabe = lauf(process.execPath, [
+      ...[join(hier, 'himmel-masken.mjs'), join(datensatz, 'images'), join(datensatz, 'masks')],
+      ...['--streng', String(himmel)],
+    ]);
+    // Nur die letzten beiden Zeilen: der Anteil und eine mögliche Warnung.
+    const zeilen = ausgabe.trim().split(/\r?\n/);
+    for (const zeile of zeilen.slice(-2)) sage(`  ${zeile.trim()}`);
+  }
 
   const ergebnis = join(arbeit, 'ergebnis');
   mkdirSync(ergebnis, { recursive: true });
