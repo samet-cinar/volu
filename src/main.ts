@@ -5,10 +5,19 @@ import { boundsOf, clampPitch, startblickFuer, type CameraState } from './camera
 import { attachControls } from './camera/controls';
 import { createShell } from './ui/shell';
 import { attachDropZone } from './ui/dropZone';
+import { istEingebettet, inFremdemFenster } from './ui/einbetten';
 import type { SplatScene } from './scene/types';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
 const shell = createShell(document.body);
+
+// Beides muss zutreffen: der Schalter in der Adresse **und** ein fremdes
+// Fenster. Sonst verstümmelt ein versehentlich mitkopierter Parameter die
+// Vollansicht.
+const eingebettet =
+  istEingebettet(window.location.search) &&
+  inFremdemFenster({ self: window.self, top: window.top });
+if (eingebettet) shell.alsFenster();
 
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 

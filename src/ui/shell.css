@@ -79,6 +79,18 @@ body {
   pointer-events: none;
 }
 
+/*
+ * **Die Falle:** `.hud { display: flex }` ist staerker als das eingebaute
+ * `[hidden] { display: none }` des Browsers. Ein `element.hidden = true` tut
+ * dann schlicht nichts. Fuer #stats, #about und #drop stand die Gegenregel
+ * schon einzeln da; #tools fehlte sie, und der Einbett-Modus lief deshalb ins
+ * Leere. Einmal fuer alle .hud, damit die naechste Leiste nicht wieder
+ * daneben faellt.
+ */
+.hud[hidden] {
+  display: none;
+}
+
 .hud > * {
   pointer-events: auto;
 }
@@ -422,4 +434,18 @@ button[aria-pressed='true'] {
   line-height: 1.5;
   max-width: 22rem;
   opacity: 0.85;
+}
+
+/*
+ * Eingebettet in eine fremde Seite: die Marke rueckt zusammen und wird leiser.
+ * Sie soll erkennbar bleiben, aber nicht mit dem Auftritt des Kunden streiten.
+ */
+[data-einbetten='ja'] #brand {
+  transform: scale(0.82);
+  transform-origin: top left;
+  opacity: 0.75;
+}
+
+[data-einbetten='ja'] #brand:hover {
+  opacity: 1;
 }

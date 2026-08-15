@@ -44,6 +44,8 @@ export function formatStats(stats: RenderStats): [string, string][] {
 
 export interface Shell {
   set(state: ShellState): void;
+  /** Auf das Nötigste zusammenstreichen — für die Anzeige in einer fremden Seite. */
+  alsFenster(): void;
   setModus(modus: 'umkreisen' | 'fliegen'): void;
   onModusWechsel(handler: () => void): void;
   setStats(stats: RenderStats): void;
@@ -195,6 +197,24 @@ export function createShell(root: HTMLElement): Shell {
   brand.append(brandLine);
   root.append(brand, tools, status, stats, about, drop);
 
+  /**
+   * Im Einbett-Modus bleibt nur, was zur **Szene** gehört. Werkzeugleiste,
+   * Erklärtafel, Messwerte und Ablagefläche gehören zu unserer Seite und haben
+   * auf der Seite eines Kunden nichts verloren.
+   *
+   * Die Marke bleibt, klein: sie ist der einzige Hinweis darauf, womit der
+   * Raum gebaut wurde — und damit die einzige Werbung, die mitreist.
+   */
+  let alsFensterAn = false;
+  function alsFenster(): void {
+    alsFensterAn = true;
+    root.dataset.einbetten = 'ja';
+    tools.hidden = true;
+    stats.hidden = true;
+    about.hidden = true;
+    drop.hidden = true;
+  }
+
   statsButton.addEventListener('click', () => {
     const shown = statsButton.getAttribute('aria-pressed') === 'true';
     statsButton.setAttribute('aria-pressed', String(!shown));
@@ -212,12 +232,18 @@ export function createShell(root: HTMLElement): Shell {
   });
 
   return {
+    alsFenster,
+
     set(state: ShellState): void {
       const { titel, text: body } = describeState(state);
       card.dataset.kind = state.kind;
       title.textContent = titel;
       text.textContent = body;
       bar.hidden = state.kind !== 'laden';
+      // Eingebettet verschwindet die Karte, sobald die Szene steht: beim Laden
+      // und bei einem Fehler will der Besucher wissen, was los ist — danach
+      // ist der Dateipfad auf einer Kundenseite nur Rauschen.
+      status.hidden = alsFensterAn && state.kind === 'bereit';
       if (state.kind === 'laden') {
         // Über die Skalierung, nicht die Breite — siehe Begründung in shell.css.
         fill.style.transform = `scaleX(${Math.min(1, Math.max(0, state.anteil))})`;

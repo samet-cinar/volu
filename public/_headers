@@ -1,12 +1,40 @@
+# Kopfzeilen für Cloudflare Pages.
+#
+# ---------------------------------------------------------------------------
+# Zum Einbetten in fremde Seiten — eine bewusste Entscheidung, kein Versehen
+# ---------------------------------------------------------------------------
+#
+# Bis 14.08. stand hier `frame-ancestors 'self'` und `X-Frame-Options:
+# SAMEORIGIN`. Das ist die vorsichtige Voreinstellung und für die meisten
+# Anwendungen richtig — für diese ist sie ein **Denkfehler**: der Nutzen
+# entsteht erst, wenn der Raum auf der Seite des Kunden steht. Eine Ansicht,
+# die niemand einbetten darf, hat keinen Zweck.
+#
+# Die Gefahr, gegen die die beiden Zeilen schützen, heißt Clickjacking: eine
+# fremde Seite legt die eigene unsichtbar darüber und lockt den Besucher zu
+# einem Klick, den er nicht beabsichtigt. Das setzt voraus, dass es hier etwas
+# zu erklicken gibt, das Schaden anrichtet. **Gibt es nicht:**
+#
+#   - kein Konto, keine Anmeldung, keine Sitzung
+#   - kein Server, keine gespeicherten Daten, nichts Bezahltes
+#   - `connect-src 'self'` — die Seite kann nichts nach außen senden
+#   - die einzigen Knöpfe wechseln Blickwinkel, Modus und Anzeige
+#
+# Ein Angreifer, der einen Klick erschleicht, gewinnt damit einen anderen
+# Blickwinkel auf einen Leuchtturm.
+#
+# Was **bleibt**, ist kein Sicherheits- sondern ein Kostenproblem: wer will,
+# kann eine Szene auf seiner Seite einbinden und dabei unsere Auslieferung
+# verbrauchen. Bei 24 MiB je Datei ist das zu beobachten, sobald es Kunden gibt.
+#
 /*
-  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'; object-src 'none'; upgrade-insecure-requests
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors *; object-src 'none'; upgrade-insecure-requests
   Cross-Origin-Opener-Policy: same-origin
-  Cross-Origin-Resource-Policy: same-origin
+  Cross-Origin-Resource-Policy: cross-origin
   Permissions-Policy: accelerometer=(), ambient-light-sensor=(), autoplay=(), camera=(), display-capture=(), encrypted-media=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), usb=(), xr-spatial-tracking=()
   Referrer-Policy: no-referrer
   Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
   X-Content-Type-Options: nosniff
-  X-Frame-Options: SAMEORIGIN
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

@@ -3,6 +3,68 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.23.0] — 2026-08-15
+
+### Neu — der Raum lässt sich in eine fremde Seite einbetten
+
+Der Nutzen entsteht erst, wenn der Raum auf der Seite des **Kunden** steht.
+Bis jetzt ging das gar nicht: `frame-ancestors 'self'` und
+`X-Frame-Options: SAMEORIGIN` haben jedes Einbetten verboten.
+
+Beides ist gefallen — als **bewusste Entscheidung**, deren Begründung in
+`public/_headers` steht. Die Gefahr, gegen die die Zeilen schützen, heißt
+Clickjacking und setzt voraus, dass es hier etwas zu erklicken gibt, das
+Schaden anrichtet: kein Konto, keine Sitzung, kein Server, keine Daten, und
+`connect-src 'self'` verbietet jedes Senden nach außen. Wer einen Klick
+erschleicht, gewinnt einen anderen Blickwinkel auf einen Leuchtturm. Was bleibt,
+ist kein Sicherheits- sondern ein Kostenproblem: fremde Seiten können unsere
+Auslieferung verbrauchen.
+
+`?einbetten=1` streicht dabei alles zusammen, was zu **unserer** Seite gehört:
+Werkzeugleiste, Erklärtafel, Messwerte, Ablagefläche. Es bleibt die Szene, ein
+kleines Zeichen und der Bewegungshinweis. Die Statuskarte hilft beim Laden und
+verschwindet, sobald der Raum steht — ein Dateipfad auf einer Kundenseite ist
+nur Rauschen.
+
+Geprüft wird beides **echt**: `pruefung/einbetten.html` ist die Seite eines
+erfundenen Handwerksbetriebs, die den Raum über einen anderen Port einbindet —
+für den Browser eine fremde Herkunft, also der wirkliche Fall.
+
+**Zwei Prüfungen kamen dazu**, weil beide Fehler live passiert sind:
+
+- Die Sicherheitsprüfung meldet jetzt, wenn `X-Frame-Options` zurückkommt: es
+  überstimmt `frame-ancestors` still und würde das Einbetten wieder verbieten.
+- Dieselbe Prüfung liest `_headers` **ohne Kommentarzeilen**. Die Datei erklärt
+  ihre eigenen Entscheidungen, und dabei kommen Kopfzeilennamen im Fließtext
+  vor — die naive Suche hielt die Erklärung für die Sache selbst.
+
+### Behoben — `hidden` tat nichts
+
+`.hud { display: flex }` ist stärker als das eingebaute `[hidden]` des Browsers.
+Für `#stats`, `#about` und `#drop` stand die Gegenregel einzeln da; für `#tools`
+fehlte sie, und der Einbett-Modus lief ins Leere — die Werkzeugleiste blieb
+sichtbar. Jetzt einmal für alle `.hud`.
+
+### Gemessen — Innenräume funktionieren
+
+Der erste Innenraum durch die **ganze** Kette: 225 Fotos eines Kinderzimmers aus
+dem Deep-Blending-Datensatz, unser COLMAP, unser Brush, unsere Aufräumregeln.
+
+|                     |                                  |
+| ------------------- | -------------------------------- |
+| registrierte Bilder | **225 von 225**                  |
+| Rückprojektion      | **0,604 px** (Leuchtturm: 0,786) |
+| Splats              | 1.117.859                        |
+
+Der Buchstabenteppich ist lesbar. Damit ist die offene Frage beantwortet: die
+Posenschätzung kann Innenräume, und Samets Zimmervideo war der Engpass — nicht
+der Code.
+
+**Und die Warnung aus 0.22 hat ihren ersten echten Fall gefangen.** Mit
+`--nebel 0.02` fielen drinnen 14,8 % der Splats und die gefüllte Fläche stürzte
+auf 77,9 % — Löcher, genau wie befürchtet, weil die Kamera drinnen nah an der
+Wand steht. Der Standard 0,05 hält 99,4 %.
+
 ## [0.22.0] — 2026-08-14
 
 ### Neu — Fliegen statt Umkreisen

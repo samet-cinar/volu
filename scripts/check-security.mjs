@@ -45,7 +45,14 @@ if (!headers) {
     'Ohne sie greift keine einzige Kopfzeile.',
   );
 } else {
-  const text = readFileSync(headers, 'utf8');
+  // **Ohne Kommentarzeilen.** Die Datei erklaert ihre eigenen Entscheidungen,
+  // und dabei kommen Kopfzeilennamen im Fliesstext vor — eine naive Suche
+  // haelt die Erklaerung fuer die Sache selbst. Genau so hat diese Pruefung
+  // am 14.08. eine Kopfzeile gemeldet, die gar nicht mehr gesetzt war.
+  const text = readFileSync(headers, 'utf8')
+    .split(/\r?\n/)
+    .filter((z) => !z.trimStart().startsWith('#'))
+    .join(' ');
   const required = [
     'Content-Security-Policy',
     'X-Content-Type-Options',
@@ -66,6 +73,20 @@ if (!headers) {
   } else {
     ok("Inhaltsrichtlinie auf default-src 'none', ohne unsafe-*");
   }
+  // Framing ist ausdruecklich erlaubt (Begruendung steht in public/_headers),
+  // aber X-Frame-Options darf nicht zurueckkommen: die alte Kopfzeile kennt
+  // kein "von ueberall" und wuerde die Erlaubnis in CSP still ueberstimmen.
+  if (text.includes('X-Frame-Options')) {
+    fail(
+      'X-Frame-Options ist zurueck',
+      'Es ueberstimmt frame-ancestors und verbietet das Einbetten bei Kunden.',
+    );
+  } else if (!text.includes('frame-ancestors *')) {
+    fail('Einbetten ist verboten', 'frame-ancestors muss * sein, sonst ist die Ansicht nutzlos.');
+  } else {
+    ok('Einbetten in fremde Seiten erlaubt, ohne widersprechende Kopfzeile');
+  }
+
   if (!text.includes("connect-src 'self'")) {
     fail('Verbindungen nach außen sind nicht ausgeschlossen', "connect-src muss 'self' sein");
   } else {

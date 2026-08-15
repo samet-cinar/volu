@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prüfstand: eingebettet in eine fremde Seite</title>
+    <style>
+      /*
+       * Absichtlich die schlichte Seite eines Handwerksbetriebs: so sieht die
+       * Umgebung aus, in der der Raum später wirklich steht. Ein Prüfstand auf
+       * schwarzem Grund würde verschweigen, ob das Fenster sich einfügt.
+       */
+      body {
+        margin: 0;
+        font:
+          16px/1.6 system-ui,
+          sans-serif;
+        color: #1a1a1a;
+        background: #fbfaf8;
+      }
+      main {
+        max-width: 52rem;
+        margin: 0 auto;
+        padding: 3rem 1.5rem 6rem;
+      }
+      h1 {
+        font-size: 2rem;
+        margin: 0 0 0.4rem;
+      }
+      p.unter {
+        margin: 0 0 2.5rem;
+        color: #6b6660;
+      }
+      .rahmen {
+        aspect-ratio: 16 / 10;
+        border: 1px solid #e2ded8;
+        border-radius: 12px;
+        overflow: hidden;
+        background: #111;
+      }
+      iframe {
+        width: 100%;
+        height: 100%;
+        border: 0;
+        display: block;
+      }
+      figcaption {
+        margin-top: 0.6rem;
+        font-size: 0.85rem;
+        color: #8a837b;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Werkstatt Hatlar</h1>
+      <p class="unter">Pickerl, Service und Reparatur in Lustenau — seit 1998.</p>
+
+      <p>
+        So sieht es bei uns aus. Ziehen Sie mit der Maus, um sich umzusehen, und gehen Sie mit
+        W&nbsp;A&nbsp;S&nbsp;D durch die Halle.
+      </p>
+
+      <figure style="margin: 0">
+        <div class="rahmen">
+          <!--
+            Genau die Zeile, die ein Kunde in seine Seite setzen würde.
+            Der Port ist ein anderer als der dieser Seite — für den Browser
+            ist das eine fremde Herkunft, also der echte Fall.
+          -->
+          <iframe
+            src="http://localhost:5199/?szene=/pruefung/szenen/leuchtturm-neu.ply&einbetten=1"
+            title="Rundgang durch die Werkstatt"
+            allow="fullscreen"
+            loading="lazy"
+          ></iframe>
+        </div>
+        <figcaption>Rundgang · gerechnet auf Ihrem Gerät, nichts wird hochgeladen</figcaption>
+      </figure>
+
+      <p style="margin-top: 2.5rem">
+        Rufen Sie an unter 05577&nbsp;00000 oder kommen Sie einfach vorbei.
+      </p>
+    </main>
+  </body>
+</html>
