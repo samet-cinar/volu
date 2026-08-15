@@ -449,3 +449,21 @@ button[aria-pressed='true'] {
 [data-einbetten='ja'] #brand:hover {
   opacity: 1;
 }
+
+/*
+ * Das Ersatzbild fuellt die Flaeche wie die Anzeige selbst. `cover` statt
+ * `contain`: ein Rand um das Bild sieht nach Fehler aus, ein angeschnittenes
+ * Bild nach Absicht.
+ */
+#ersatz {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: 0;
+}
+
+#ersatz[hidden] {
+  display: none;
+}

@@ -46,6 +46,8 @@ export interface Shell {
   set(state: ShellState): void;
   /** Auf das Nötigste zusammenstreichen — für die Anzeige in einer fremden Seite. */
   alsFenster(): void;
+  /** Vorschaubild statt Anzeige, falls es lädt; sonst `onFehlschlag`. */
+  zeigeErsatzbild(adresse: string, onFehlschlag: () => void): void;
   setModus(modus: 'umkreisen' | 'fliegen'): void;
   onModusWechsel(handler: () => void): void;
   setStats(stats: RenderStats): void;
@@ -193,9 +195,15 @@ export function createShell(root: HTMLElement): Shell {
     ),
   );
 
+  /**
+   * Tritt an die Stelle der Anzeige, wenn die Grafikkarte nicht mitspielt.
+   * Steht vor allem anderen im Baum, damit die Karte darüber liegt.
+   */
+  const ersatz = el('img', { id: 'ersatz', alt: '', hidden: '' });
+
   const brand = el('div', { class: 'hud', id: 'brand' });
   brand.append(brandLine);
-  root.append(brand, tools, status, stats, about, drop);
+  root.append(ersatz, brand, tools, status, stats, about, drop);
 
   /**
    * Im Einbett-Modus bleibt nur, was zur **Szene** gehört. Werkzeugleiste,
@@ -233,6 +241,19 @@ export function createShell(root: HTMLElement): Shell {
 
   return {
     alsFenster,
+
+    /**
+     * Zeigt das Vorschaubild — aber nur, wenn es wirklich lädt. Ein kaputter
+     * Bildverweis wäre schlimmer als die Meldung, die er ersetzen soll.
+     */
+    zeigeErsatzbild(adresse: string, onFehlschlag: () => void): void {
+      ersatz.addEventListener('load', () => {
+        ersatz.hidden = false;
+        card.dataset.ersatz = 'ja';
+      });
+      ersatz.addEventListener('error', onFehlschlag);
+      ersatz.src = adresse;
+    },
 
     set(state: ShellState): void {
       const { titel, text: body } = describeState(state);

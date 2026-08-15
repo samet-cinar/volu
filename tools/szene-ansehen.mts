@@ -12,11 +12,15 @@ import { basename } from 'node:path';
 import { renderReference } from '../src/render/reference';
 import { encodePng } from '../src/render/png';
 import { parseScene } from '../src/scene/parse';
-import { frameScene } from '../src/camera/camera';
+import { startblickFuer } from '../src/camera/camera';
 
 const args = process.argv.slice(2);
 const eingabe = args.find((a) => !a.startsWith('--'));
-const ziel = args.filter((a) => !a.startsWith('--'))[1] ?? 'szene.png';
+// Ohne Angabe **neben die Szene**, nicht ins Arbeitsverzeichnis: der
+// Betrachter sucht das Ersatzbild genau dort, unter demselben Namen.
+const eingabePfad = args.find((a) => !a.startsWith('--')) ?? '';
+const ziel =
+  args.filter((a) => !a.startsWith('--'))[1] ?? eingabePfad.replace(/\.(ply|splat)$/i, '.png');
 const wert = (name: string, standard: number): number => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? Number(args[i + 1]) : standard;
@@ -36,7 +40,9 @@ const scene = parseScene(
   basename(eingabe),
 );
 
-const rahmen = frameScene(scene, breite / hoehe);
+// Denselben Blick wie die Anzeige: das Bild ist ihr Ersatz, wenn die
+// Grafikkarte nicht mitspielt, und darf keinen anderen Raum zeigen.
+const rahmen = startblickFuer(scene, breite / hoehe);
 const kamera = {
   ...rahmen,
   yaw: wert('yaw', 0.6),

@@ -6,6 +6,7 @@ import { attachControls } from './camera/controls';
 import { createShell } from './ui/shell';
 import { attachDropZone } from './ui/dropZone';
 import { istEingebettet, inFremdemFenster } from './ui/einbetten';
+import { vorschauAdresse } from './ui/ersatzbild';
 import type { SplatScene } from './scene/types';
 
 const canvas = document.getElementById('view') as HTMLCanvasElement;
@@ -219,9 +220,26 @@ async function start(): Promise<void> {
 }
 
 start().catch((err: unknown) => {
+  const melde = (): void => {
+    shell.set({
+      kind: 'fehler',
+      titel: 'Start nicht möglich',
+      text: err instanceof Error ? err.message : String(err),
+    });
+  };
+
+  // Erst das Vorschaubild versuchen. Auf der Seite eines Kunden ist ein
+  // unbewegtes Bild des Raumes unendlich viel besser als eine Fehlermeldung
+  // über eine Technik, von der der Besucher noch nie gehört hat.
+  const bild = vorschauAdresse(new URLSearchParams(window.location.search).get('szene'));
+  if (!bild) {
+    melde();
+    return;
+  }
   shell.set({
     kind: 'fehler',
-    titel: 'Start nicht möglich',
-    text: err instanceof Error ? err.message : String(err),
+    titel: 'Nur als Bild',
+    text: 'Dieser Browser kann den Raum nicht begehbar zeigen.',
   });
+  shell.zeigeErsatzbild(bild, melde);
 });

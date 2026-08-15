@@ -3,6 +3,31 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.24.0] — 2026-08-15
+
+### Neu — ein Bild statt eines Fehlers
+
+Auf der Seite eines Kunden darf nie ein schwarzer Kasten mit einer Meldung über
+WebGPU stehen. Ein Besucher weiß nicht, was WebGPU ist — er sieht, dass die
+Seite des Betriebs kaputt ist. Das ist schlimmer, als gar nichts anzubieten.
+
+Der Ausweg lag schon da: die Rekonstruktion legt neben jede Szene ein
+Vorschaubild. Kann die Grafikkarte nicht, tritt `leuchtturm.png` an die Stelle
+von `leuchtturm.ply` — der Besucher sieht den Raum, nur unbeweglich. Erst wenn
+auch das Bild nicht lädt, kommt die Meldung.
+
+**Zwei Mängel im Vorschau-Werkzeug, die dabei aufgefallen sind:**
+
+- Es rahmte mit `frameScene` statt mit dem mitgelieferten Startblick. Das
+  Ersatzbild hätte einen **anderen** Blick gezeigt als die Anzeige, die es
+  ersetzt — bei einem Innenraum den Blick von außen auf die Wand.
+- Ohne Zielangabe schrieb es `szene.png` ins Arbeitsverzeichnis. Der Betrachter
+  sucht das Bild aber **neben der Szene**, unter demselben Namen. Jetzt landet
+  es dort.
+
+**Ungeprüft:** ein echter Browser ohne WebGPU stand nicht zur Verfügung. Die
+Ableitung des Bildnamens ist getestet, das Zusammenspiel im Browser nicht.
+
 ## [0.23.1] — 2026-08-15
 
 ### Geändert — ohne Blickwinkelfarbe veröffentlichen, weil Menge sie schlägt
