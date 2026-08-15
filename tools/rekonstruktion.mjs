@@ -182,7 +182,20 @@ Voruntersuchung beendet - die Splats wurden bewusst nicht gerechnet.
   }
 
   schritt(3, 'Splats rechnen (Brush)');
-  const shGrad = wert('sh', '1');
+  /**
+   * **Grad 0 als Voreinstellung — gegen die Intuition, aber gemessen.**
+   *
+   * Blickwinkelabhängige Farbe kostet je Splat 9 zusätzliche Zahlen, also 92
+   * statt 56 Byte. Unter dem 24-MiB-Deckel fürs Veröffentlichen bedeutet das
+   * 273.533 Splats mit Farbe gegen 449.380 ohne. Am Kinderzimmer verglichen,
+   * beide aus demselben Blickwinkel: mit Farbe verschwimmt der Buchstaben-
+   * teppich, ohne Farbe bleibt er lesbar (Schärfe 364 gegen 404).
+   *
+   * **Menge schlägt Farbe, solange Bytes knapp sind.** Wer den Deckel nicht
+   * braucht — für den eigenen Rechner —, nimmt `--sh 1 --mib 200` und bekommt
+   * beides.
+   */
+  const shGrad = wert('sh', '0');
   const roh = rechneSplats(kasten, {
     arbeit,
     bilderOrdner,

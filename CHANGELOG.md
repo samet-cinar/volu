@@ -3,6 +3,25 @@
 Nach [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 Versionierung nach [SemVer](https://semver.org/lang/de/).
 
+## [0.23.1] — 2026-08-15
+
+### Geändert — ohne Blickwinkelfarbe veröffentlichen, weil Menge sie schlägt
+
+Unter dem 24-MiB-Deckel kostet Farbe zu viel: ein Splat mit ist 92 Byte, ohne 56. Am Kinderzimmer gemessen, alles aus demselben Blickwinkel:
+
+| Fassung                | Splats      | Schärfe | am Bild                  |
+| ---------------------- | ----------- | ------- | ------------------------ |
+| ohne Deckel, mit Farbe | 1.117.859   | 400     | die Vorlage              |
+| **24 MiB, ohne Farbe** | **449.380** | **404** | Buchstabenteppich lesbar |
+| 24 MiB, mit Farbe      | 273.533     | 364     | Teppich verschwimmt      |
+
+`--sh 0` ist deshalb die neue Voreinstellung der Kette. Wer den Deckel nicht
+braucht, nimmt `--sh 1 --mib 200` und bekommt beides.
+
+Dass die gekürzte Fassung **schärfer** misst als die ungekürzte, ist kein
+Widerspruch: beim Ausdünnen fallen zuerst die großen, weichen Splats, und
+weniger Weichzeichnung misst als mehr Schärfe. Das Bild entscheidet.
+
 ## [0.23.0] — 2026-08-15
 
 ### Neu — der Raum lässt sich in eine fremde Seite einbetten

@@ -171,6 +171,32 @@ Innenaufnahme löchrig wird, zuerst `--nebel 0.2` versuchen.
 `--radius` und `--himmel` bleiben nur noch da, damit die Messungen
 nachvollziehbar bleiben; der Befehl warnt, wenn jemand sie benutzt.
 
+## Was ins 24-MiB-Budget passt
+
+Cloudflare Pages nimmt keine Datei über 25 MiB. Darin steckt ein Tausch, den man
+einmal messen und dann nie wieder diskutieren muss: **blickwinkelabhängige Farbe
+oder mehr Splats?** Ein Splat kostet mit Farbe 92 Byte, ohne 56.
+
+Am Kinderzimmer verglichen, alle aus demselben Blickwinkel:
+
+| Fassung                | Splats      | Schärfe | Urteil am Bild               |
+| ---------------------- | ----------- | ------- | ---------------------------- |
+| ohne Deckel, mit Farbe | 1.117.859   | 400     | die Vorlage                  |
+| **24 MiB, ohne Farbe** | **449.380** | **404** | **Buchstabenteppich lesbar** |
+| 24 MiB, mit Farbe      | 273.533     | 364     | Teppich verschwimmt          |
+| 12 MiB, mit Farbe      | 136.762     | 320     | deutlich weicher             |
+
+**Menge schlägt Farbe, solange Bytes knapp sind.** Deshalb rechnet der Befehl
+standardmäßig mit `--sh 0`. Wer den Deckel nicht braucht — für den eigenen
+Rechner, für eine Vorführung vom USB-Stick —, nimmt `--sh 1 --mib 200` und
+bekommt beides.
+
+Bemerkenswert: 449.380 Splats mit 24 MiB liegen in der Schärfe **über** der
+ungekürzten Fassung mit 1,1 Millionen. Das ist kein Widerspruch, sondern die
+bekannte Schwäche des Maßes — beim Ausdünnen fallen zuerst die großen, weichen
+Splats, und weniger Weichzeichnung misst als mehr Schärfe. Das Bild entscheidet,
+nicht die Zahl.
+
 ## Werkzeuge
 
 Drei Programme, die nicht im Projekt liegen können (zu groß, fremde Lizenzen):
